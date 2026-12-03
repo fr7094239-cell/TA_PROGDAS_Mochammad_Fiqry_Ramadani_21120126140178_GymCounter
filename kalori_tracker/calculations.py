@@ -1,0 +1,112 @@
+"""Validasi input dan fungsi perhitungan kalori."""
+
+import math
+
+from .config import (
+    ABU,
+    AKSEN,
+    DAFTAR_INTENSITAS,
+    HIJAU,
+    KECEPATAN_JALAN_KAKI,
+    OLAHRAGA_KALORI_DARI_JARAK,
+)
+# MODUL 4: Function
+# ======================================================================
+# Fungsi validasi mengubah teks formulir menjadi angka atau memberi pesan error.
+def validasi_input(berat_str, durasi_str):
+    """Validasi input angka. Return (berat, durasi) atau raise ValueError."""
+    try:
+        berat = float(str(berat_str).strip().replace(",", "."))
+        durasi = float(str(durasi_str).strip().replace(",", "."))
+    except (AttributeError, TypeError, ValueError):
+        raise ValueError("Berat dan durasi harus berupa angka.")
+
+    if not math.isfinite(berat) or berat <= 0 or berat > 300:
+        raise ValueError("Berat badan harus antara 1 - 300 kg.")
+    if not math.isfinite(durasi) or durasi <= 0 or durasi > 600:
+        raise ValueError("Durasi harus antara 1 - 600 menit.")
+    return berat, durasi
+
+
+def validasi_detail_beban(beban_str, set_str, repetisi_str):
+    """Validasi detail latihan beban: beban, set, dan repetisi."""
+    try:
+        beban = float(str(beban_str).strip().replace(",", "."))
+        set_count = int(str(set_str).strip())
+        repetisi = int(str(repetisi_str).strip())
+    except (TypeError, ValueError):
+        raise ValueError("Isi beban, jumlah set, dan repetisi dengan angka yang valid.")
+
+    if not math.isfinite(beban) or beban <= 0 or beban > 1000:
+        raise ValueError("Beban harus lebih dari 0 hingga 1000 kg.")
+    if not 1 <= set_count <= 100:
+        raise ValueError("Jumlah set harus antara 1 - 100.")
+    if not 1 <= repetisi <= 1000:
+        raise ValueError("Jumlah repetisi harus antara 1 - 1000.")
+    return beban, set_count, repetisi
+
+
+def validasi_jarak(jarak_str, satuan):
+    """Validasi jarak dan ubah meter ke kilometer untuk perhitungan."""
+    try:
+        jarak = float(str(jarak_str).strip().replace(",", "."))
+    except (TypeError, ValueError):
+        raise ValueError("Jarak harus diisi dengan angka yang valid.")
+    if not math.isfinite(jarak) or jarak <= 0:
+        raise ValueError("Jarak harus lebih besar dari 0.")
+    if satuan == "m":
+        jarak /= 1000
+    elif satuan != "km":
+        raise ValueError("Satuan jarak harus km atau m.")
+    if jarak > 1000:
+        raise ValueError("Jarak maksimal adalah 1000 km.")
+    return jarak
+
+
+def format_jarak(jarak_km):
+    if jarak_km < 1:
+        return f"{jarak_km * 1000:g} m"
+    return f"{jarak_km:g} km"
+
+
+def hitung_estimasi_kalori(olahraga, berat_kg, durasi_menit, jarak_km=None):
+    """Estimate walking by intensity-based speed and running by distance."""
+    # Jalan kaki memakai kecepatan dari intensitas; lari memakai jarak aktual.
+    if olahraga.nama == "Jalan Kaki":
+        kecepatan = KECEPATAN_JALAN_KAKI[olahraga.level]
+        return berat_kg * (durasi_menit / 60) * kecepatan
+    if olahraga.nama in OLAHRAGA_KALORI_DARI_JARAK and jarak_km is not None:
+        return berat_kg * jarak_km * olahraga.faktor
+    return olahraga.hitung_kalori(berat_kg, durasi_menit)
+
+
+def format_kkal(nilai):
+    return f"{nilai:,.1f} kkal"
+
+
+def status_target(total, target):
+    """Pilih pesan dan warna status dari progres menuju target harian."""
+    if target <= 0:
+        return "Target belum diatur", ABU
+    persen = total / target * 100
+    if persen >= 100:
+        return f"Target tercapai! ({persen:.0f}%)", AKSEN
+    elif persen >= 50:
+        return f"Hampir sampai ({persen:.0f}%)", AKSEN
+    elif persen > 0:
+        return f"Terus semangat ({persen:.0f}%)", ABU
+    return "Belum ada aktivitas hari ini", ABU
+
+
+def setara_makanan(kalori):
+    """Berikan perbandingan makanan sederhana untuk konteks estimasi."""
+    if kalori < 120:
+        nama, kkal = "buah pisang", 90
+    elif kalori < 400:
+        nama, kkal = "buah donat", 200
+    else:
+        nama, kkal = "piring nasi goreng", 350
+    return f"setara ± {kalori / kkal:.1f} {nama}"
+
+
+# ======================================================================

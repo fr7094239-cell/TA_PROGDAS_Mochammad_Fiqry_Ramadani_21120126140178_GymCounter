@@ -1,0 +1,880 @@
+"""Jendela utama dan alur interaksi aplikasi."""
+
+import math
+import tkinter as tk
+from datetime import datetime, timedelta
+from tkinter import messagebox, ttk
+
+from .calculations import (
+    format_jarak,
+    format_kkal,
+    hitung_estimasi_kalori,
+    setara_makanan,
+    status_target,
+    validasi_detail_beban,
+    validasi_input,
+    validasi_jarak,
+)
+from .config import (
+    ABU,
+    AKSEN,
+    AKSEN_GELAP,
+    BERAT_DEFAULT,
+    BG,
+    BIRU_MUDA,
+    DAFTAR_INTENSITAS,
+    DAFTAR_KELOMPOK_OTOT,
+    DAFTAR_MET,
+    DESKRIPSI_INTENSITAS,
+    ESTIMASI,
+    FIELD,
+    FONT,
+    GARIS,
+    HEADER,
+    HIJAU,
+    KALORI,
+    KARTU,
+    KECEPATAN_JALAN_KAKI,
+    NAMA_HARI,
+    NAMA_HARI_PENUH,
+    NAVY,
+    OLAHRAGA_BERJARAK,
+    OLAHRAGA_KALORI_DARI_JARAK,
+    TARGET_DEFAULT,
+    TEKS,
+)
+from .models import OlahragaIntensitas, Queue
+from .storage import PencatatKalori
+from .widgets import PilihanSegmen, TombolModern, buat_entry, buat_kartu, buat_label_kecil
+
+
+# MODUL 7: GUI programming (tkinter)
+# ======================================================================
+class AplikasiKalori(tk.Tk):
+    def __init__(self):
+        # Siapkan data, variabel formulir, gaya, lalu susun seluruh tampilan.
+        super().__init__()
+        self.title("Kalori Burn Tracker")
+        self.geometry("1040x800")
+        self.minsize(900, 620)
+        self.configure(bg=BG)
+
+        self.pencatat = PencatatKalori()
+        self.antrian = Queue()          # antrian rencana latihan
+
+        self.var_berat = tk.StringVar(value=str(BERAT_DEFAULT))
+        self.var_olahraga = tk.StringVar()
+        self.var_kelompok = tk.StringVar(value=DAFTAR_KELOMPOK_OTOT[0])
+        self.var_beban = tk.StringVar()
+        self.var_set_count = tk.StringVar()
+        self.var_repetisi = tk.StringVar()
+        self.var_jarak = tk.StringVar()
+        self.var_satuan_jarak = tk.StringVar(value="km")
+        self.var_level = tk.StringVar(value="Sedang")
+        self.var_durasi = tk.StringVar(value="30")
+        self.var_target = tk.StringVar(value=str(TARGET_DEFAULT))
+        self.var_hasil = tk.StringVar(value="-")
+        self.var_setara = tk.StringVar(value="Isi data lalu tekan Hitung")
+
+        self._persen = 0
+        self._progress_tampil = 0
+        self._progress_animasi_id = None
+        self._warna_progress = ABU
+        self._hasil_animasi_id = None
+
+        self._atur_style()
+        self._buat_header()
+        self._buat_body()
+        self._isi_tabel()
+        self._update_total()
+        self.bind("<Return>", lambda e: self.aksi_hitung())
+
+    # ------------------------------------------------------------ style
+    def _atur_style(self):
+        # Gaya ttk mengatur tabel, dropdown, dan scrollbar.
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Treeview", background=KARTU, fieldbackground=KARTU,
+                        foreground=TEKS, rowheight=28, borderwidth=0, font=(FONT, 10))
+        style.configure("Treeview.Heading", background=HEADER, foreground=TEKS,
+                        font=(FONT, 10, "bold"), relief="flat", padding=6)
+        style.map("Treeview.Heading", background=[("active", HEADER)])
+        style.map("Treeview", background=[("selected", GARIS)],
+                  foreground=[("selected", TEKS)])
+        style.configure("TCombobox", fieldbackground=FIELD, background=FIELD,
+                        foreground=TEKS, arrowcolor=ABU, padding=6,
+                        bordercolor=GARIS, lightcolor=FIELD, darkcolor=FIELD)
+        style.map("TCombobox", fieldbackground=[("readonly", FIELD)],
+                  foreground=[("readonly", TEKS)])
+        style.configure(
+            "TScrollbar", background=FIELD, troughcolor=BG,
+            bordercolor=BG, arrowcolor=TEKS)
+        self.option_add("*TCombobox*Listbox.font", (FONT, 10))
+        self.option_add("*TCombobox*Listbox.background", KARTU)
+        self.option_add("*TCombobox*Listbox.foreground", TEKS)
+        self.option_add("*TCombobox*Listbox.selectBackground", GARIS)
+        self.option_add("*TCombobox*Listbox.selectForeground", TEKS)
+        self.option_add("*TCombobox*Listbox.relief", "solid")
+        self.option_add("*TCombobox*Listbox.borderWidth", 1)
+        self.option_add("*TCombobox*Listbox.highlightThickness", 0)
+
+    # ----------------------------------------------------------- header
+    def _buat_header(self):
+        header = tk.Frame(self, bg=HEADER, padx=24, pady=17)
+        header.pack(fill="x")
+
+        kiri = tk.Frame(header, bg=HEADER)
+        kiri.pack(side="left")
+        tk.Label(kiri, text="🔥  KALORI BURN TRACKER", bg=HEADER, fg="white",
+                 font=(FONT, 19, "bold")).pack(anchor="w")
+        tk.Label(kiri, text="GERAK HARI INI, LEBIH DEKAT KE TARGET",
+                 bg=HEADER, fg=ABU, font=(FONT, 9, "bold")).pack(anchor="w", pady=(3, 0))
+
+        sekarang = datetime.now()
+        tgl = f"{NAMA_HARI_PENUH[sekarang.weekday()]}, {sekarang.strftime('%d-%m-%Y')}"
+        TombolModern(
+            header, "Reset Riwayat", self.aksi_reset,
+            warna="#FEE2E2", hover="#FECACA", fg="#B91C1C"
+        ).pack(side="right", padx=(12, 0))
+        badge = tk.Frame(header, bg=KARTU, padx=13, pady=9)
+        badge.pack(side="right")
+        tk.Label(badge, text="HARI INI", bg=KARTU, fg=ABU,
+                 font=(FONT, 8, "bold")).pack(anchor="e")
+        tk.Label(badge, text=tgl, bg=KARTU, fg=TEKS,
+                 font=(FONT, 10, "bold")).pack(anchor="e", pady=(2, 0))
+
+        tk.Frame(self, bg=AKSEN, height=4).pack(fill="x")
+
+    # ------------------------------------------------------------- body
+    def _buat_body(self):
+        # Susun area yang bisa di-scroll: input, ringkasan, grafik, dan riwayat.
+        area = tk.Frame(self, bg=BG)
+        area.pack(fill="both", expand=True)
+        self.cv_body = tk.Canvas(
+            area, bg=BG, highlightthickness=0, borderwidth=0)
+        scrollbar = ttk.Scrollbar(
+            area, orient="vertical", command=self.cv_body.yview)
+        self.cv_body.configure(yscrollcommand=scrollbar.set)
+        self.cv_body.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        body = tk.Frame(self.cv_body, bg=BG)
+        self._body_window = self.cv_body.create_window(
+            (0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", self._atur_scrollregion)
+        self.cv_body.bind("<Configure>", self._atur_lebar_body)
+        self.bind_all("<MouseWheel>", self._scroll_body, add="+")
+
+        body.pack_propagate(True)
+        body.grid_propagate(True)
+        body.configure(padx=16, pady=12)
+        body.columnconfigure(0, weight=1, uniform="kol")
+        body.columnconfigure(1, weight=1, uniform="kol")
+        body.rowconfigure(0, weight=0)
+        body.rowconfigure(1, weight=1)
+
+        kolom_kiri = tk.Frame(body, bg=BG)
+        kolom_kiri.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        kolom_kanan = tk.Frame(body, bg=BG)
+        kolom_kanan.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
+
+        self._kartu_input(kolom_kiri)
+        self._kartu_total(kolom_kanan)
+        self._kartu_grafik(kolom_kanan)
+        self._kartu_riwayat(body)
+
+    def _atur_scrollregion(self, _event=None):
+        self.cv_body.configure(scrollregion=self.cv_body.bbox("all"))
+
+    def _atur_lebar_body(self, event):
+        self.cv_body.itemconfigure(self._body_window, width=event.width)
+
+    def _scroll_body(self, event):
+        x, y = self.winfo_pointerxy()
+        canvas_x = self.cv_body.winfo_rootx()
+        canvas_y = self.cv_body.winfo_rooty()
+        if not (canvas_x <= x < canvas_x + self.cv_body.winfo_width()
+                and canvas_y <= y < canvas_y + self.cv_body.winfo_height()):
+            return
+        widget = self.winfo_containing(x, y)
+        if isinstance(widget, (ttk.Treeview, tk.Listbox, tk.Text)):
+            return
+        langkah = -1 if event.delta > 0 else 1
+        self.cv_body.yview_scroll(langkah * max(1, abs(event.delta) // 120), "units")
+        return "break"
+
+    # -------------------------------------------------------- kartu input
+    def _kartu_input(self, parent):
+        # Form latihan mengumpulkan data yang dipakai kalkulasi dan pencatatan.
+        kartu, isi = buat_kartu(parent, "🏃  Input Latihan")
+        kartu.pack(fill="x")
+        isi.columnconfigure(0, weight=1)
+        isi.columnconfigure(1, weight=1)
+
+        buat_label_kecil(isi, "BERAT BADAN (KG)").grid(row=0, column=0, sticky="w")
+        buat_label_kecil(isi, "DURASI WAKTU (MENIT)").grid(
+            row=0, column=1, sticky="w", padx=(10, 0))
+        buat_entry(isi, self.var_berat).grid(row=1, column=0, sticky="we", ipady=5, pady=(2, 8))
+        buat_entry(isi, self.var_durasi).grid(row=1, column=1, sticky="we", ipady=5,
+                                              pady=(2, 8), padx=(10, 0))
+
+        buat_label_kecil(isi, "DURASI CEPAT").grid(row=2, column=0, columnspan=2, sticky="w")
+        frm_durasi = tk.Frame(isi, bg=KARTU)
+        frm_durasi.grid(row=3, column=0, columnspan=2, sticky="w", pady=(2, 8))
+        for menit in (15, 30, 45, 60):
+            tombol = TombolModern(
+                frm_durasi, f"{menit} mnt",
+                lambda nilai=menit: self._set_durasi_cepat(nilai),
+                warna=FIELD, hover=GARIS, fg=TEKS)
+            tombol.config(font=(FONT, 9, "bold"), padx=10, pady=4)
+            tombol.pack(side="left", padx=(0, 6))
+
+        buat_label_kecil(isi, "JENIS OLAHRAGA").grid(row=4, column=0, columnspan=2, sticky="w")
+        nama_list = []
+        for nama in DAFTAR_MET:                      # perulangan mengisi combobox
+            nama_list.append(nama)
+        cb = ttk.Combobox(isi, textvariable=self.var_olahraga, state="readonly",
+                          values=nama_list, font=(FONT, 11))
+        cb.current(0)
+        cb.grid(row=5, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        cb.bind("<<ComboboxSelected>>", self._toggle_kelompok)
+
+        self.lbl_kelompok = buat_label_kecil(isi, "KELOMPOK OTOT")
+        self.lbl_kelompok.grid(row=6, column=0, columnspan=2, sticky="w")
+        self.cb_kelompok = ttk.Combobox(
+            isi, textvariable=self.var_kelompok, state="readonly",
+            values=DAFTAR_KELOMPOK_OTOT, font=(FONT, 11))
+        self.cb_kelompok.grid(row=7, column=0, columnspan=2, sticky="we", pady=(2, 8))
+
+        self.lbl_detail_beban = buat_label_kecil(
+            isi, "BEBAN (KG)  •  SET  •  REPETISI")
+        self.lbl_detail_beban.grid(row=8, column=0, columnspan=2, sticky="w")
+        self.frm_detail_beban = tk.Frame(isi, bg=KARTU)
+        self.frm_detail_beban.grid(row=9, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        for kolom in range(3):
+            self.frm_detail_beban.columnconfigure(kolom, weight=1)
+        for kolom, (var, label) in enumerate((
+                (self.var_beban, "Beban kg"),
+                (self.var_set_count, "Set"),
+                (self.var_repetisi, "Repetisi"))):
+            buat_entry(self.frm_detail_beban, var, lebar=8).grid(
+                row=0, column=kolom, sticky="we",
+                padx=(0, 6) if kolom < 2 else 0, ipady=4)
+            tk.Label(
+                self.frm_detail_beban, text=label, bg=KARTU, fg=ABU,
+                font=(FONT, 8)).grid(row=1, column=kolom, sticky="w")
+
+        self.lbl_jarak = buat_label_kecil(isi, "JARAK TEMPUH")
+        self.lbl_jarak.grid(row=10, column=0, columnspan=2, sticky="w")
+        self.frm_jarak = tk.Frame(isi, bg=KARTU)
+        self.frm_jarak.grid(row=11, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        self.frm_jarak.columnconfigure(0, weight=1)
+        buat_entry(self.frm_jarak, self.var_jarak, lebar=12).grid(
+            row=0, column=0, sticky="we", ipady=4, padx=(0, 8))
+        self.cb_satuan_jarak = ttk.Combobox(
+            self.frm_jarak, textvariable=self.var_satuan_jarak,
+            values=("km", "m"), state="readonly", width=6, font=(FONT, 10))
+        self.cb_satuan_jarak.grid(row=0, column=1, sticky="e")
+        tk.Label(
+            self.frm_jarak, text="Masukkan jarak latihan", bg=KARTU, fg=ABU,
+            font=(FONT, 8)).grid(row=1, column=0, columnspan=2, sticky="w")
+
+        buat_label_kecil(isi, "INTENSITAS").grid(row=12, column=0, columnspan=2, sticky="w")
+        PilihanSegmen(isi, self.var_level, list(DAFTAR_INTENSITAS.keys())).grid(
+            row=13, column=0, columnspan=2, sticky="we", pady=(2, 10))
+        self.lbl_deskripsi_intensitas = tk.Label(
+            isi, bg=KARTU, fg=TEKS, font=(FONT, 9), justify="left",
+            anchor="w", wraplength=420)
+        self.lbl_deskripsi_intensitas.grid(
+            row=14, column=0, columnspan=2, sticky="we", pady=(0, 8))
+        self.var_level.trace_add("write", self._intensitas_berubah)
+        self._update_deskripsi_intensitas()
+        self._toggle_kelompok()
+
+        # kotak hasil estimasi
+        kotak = tk.Frame(
+            isi, bg=ESTIMASI, highlightbackground=GARIS, highlightthickness=1)
+        kotak.grid(row=15, column=0, columnspan=2, sticky="we", pady=(0, 10))
+        tk.Label(kotak, text="ESTIMASI KALORI TERBAKAR", bg=ESTIMASI, fg=ABU,
+                 font=(FONT, 8, "bold")).pack(anchor="w", padx=12, pady=(8, 0))
+        self.lbl_hasil = tk.Label(
+            kotak, textvariable=self.var_hasil, bg=ESTIMASI, fg=KALORI,
+            font=(FONT, 22, "bold"))
+        self.lbl_hasil.pack(anchor="w", padx=12)
+        tk.Label(kotak, textvariable=self.var_setara, bg=ESTIMASI, fg=TEKS,
+                 font=(FONT, 9)).pack(anchor="w", padx=12, pady=(0, 8))
+
+        frm_btn = tk.Frame(isi, bg=KARTU)
+        frm_btn.grid(row=16, column=0, columnspan=2, sticky="we")
+        TombolModern(frm_btn, "Hitung", self.aksi_hitung,
+                     warna=FIELD, hover=GARIS, fg=NAVY).pack(side="left", padx=(0, 6))
+        TombolModern(frm_btn, "💾 Catat ke Riwayat", self.aksi_catat).pack(side="left", padx=6)
+        TombolModern(frm_btn, "+ Antrian", self.aksi_enqueue,
+                     warna=FIELD, hover=GARIS, fg=NAVY).pack(side="left", padx=6)
+
+    # -------------------------------------------------------- kartu total
+    def _kartu_total(self, parent):
+        # Ringkasan harian menampilkan total, target, progress, dan pesan misi.
+        kartu, isi = buat_kartu(parent, "📅  Total Kalori Hari Ini")
+        kartu.pack(fill="x")
+
+        baris = tk.Frame(isi, bg=KARTU)
+        baris.pack(fill="x")
+        self.lbl_total = tk.Label(baris, text="0 kkal", bg=KARTU, fg=TEKS,
+                                  font=(FONT, 28, "bold"))
+        self.lbl_total.pack(side="left")
+
+        self.cv_goal = tk.Canvas(
+            baris, width=92, height=92, bg=KARTU, highlightthickness=0)
+        self.cv_goal.pack(side="right", padx=(8, 0))
+        self.cv_goal.bind("<Configure>", lambda e: self._gambar_goal())
+
+        frm_target = tk.Frame(baris, bg=KARTU)
+        frm_target.pack(side="right")
+        buat_label_kecil(frm_target, "TARGET (KKAL)").pack(anchor="e")
+        ent = buat_entry(frm_target, self.var_target, lebar=8)
+        ent.pack(ipady=3)
+        ent.bind("<KeyRelease>", lambda e: self._update_total())
+
+        self.cv_progress = tk.Canvas(isi, height=14, bg=KARTU, highlightthickness=0)
+        self.cv_progress.pack(fill="x", pady=(10, 6))
+        self.cv_progress.bind("<Configure>", lambda e: self._gambar_progress())
+
+        self.lbl_status = tk.Label(isi, text="", bg=KARTU, font=(FONT, 10, "bold"))
+        self.lbl_status.pack(anchor="w")
+        self.lbl_misi = tk.Label(
+            isi, text="", bg=ESTIMASI, fg=TEKS, font=(FONT, 9, "bold"),
+            padx=10, pady=7, anchor="w")
+        self.lbl_misi.pack(fill="x", pady=(8, 0))
+
+    def _set_durasi_cepat(self, menit):
+        self.var_durasi.set(str(menit))
+
+    # ------------------------------------------------------- kartu grafik
+    def _kartu_grafik(self, parent):
+        # Grafik merangkum kalori dan jumlah sesi untuk tujuh hari terakhir.
+        kartu, isi = buat_kartu(parent, "📊  Progres 7 Hari Terakhir")
+        kartu.pack(fill="both", expand=True, pady=(12, 0))
+
+        ringkasan = tk.Frame(isi, bg=KARTU)
+        ringkasan.pack(fill="x", pady=(0, 8))
+        ringkasan.columnconfigure(0, weight=1)
+        ringkasan.columnconfigure(1, weight=1)
+
+        kartu_kalori = tk.Frame(ringkasan, bg=ESTIMASI, padx=10, pady=7)
+        kartu_kalori.grid(row=0, column=0, sticky="we", padx=(0, 4))
+        tk.Label(kartu_kalori, text="TOTAL KALORI", bg=ESTIMASI, fg=ABU,
+                 font=(FONT, 8, "bold")).pack(anchor="w")
+        self.lbl_week_calories = tk.Label(
+            kartu_kalori, text="0 kkal", bg=ESTIMASI, fg=KALORI,
+            font=(FONT, 13, "bold"))
+        self.lbl_week_calories.pack(anchor="w")
+
+        kartu_latihan = tk.Frame(ringkasan, bg=FIELD, padx=10, pady=7)
+        kartu_latihan.grid(row=0, column=1, sticky="we", padx=(4, 0))
+        tk.Label(kartu_latihan, text="SESI LATIHAN", bg=FIELD, fg=ABU,
+                 font=(FONT, 8, "bold")).pack(anchor="w")
+        self.lbl_week_sessions = tk.Label(
+            kartu_latihan, text="0 sesi", bg=FIELD, fg=TEKS,
+            font=(FONT, 13, "bold"))
+        self.lbl_week_sessions.pack(anchor="w")
+
+        self.cv_chart = tk.Canvas(isi, height=145, bg=KARTU, highlightthickness=0)
+        self.cv_chart.pack(fill="both", expand=True)
+        self.cv_chart.bind("<Configure>", lambda e: self._gambar_chart())
+
+    # ------------------------------------------------------ kartu riwayat
+    def _kartu_riwayat(self, body):
+        # Tabel riwayat dipasangkan dengan daftar rencana latihan FIFO.
+        kartu, isi = buat_kartu(body, "🗒  Riwayat Latihan")
+        kartu.grid(row=1, column=0, sticky="nsew", padx=(0, 8), pady=(12, 0))
+
+        kolom = ("waktu", "olahraga", "intensitas", "durasi", "kalori")
+        judul = ("Waktu", "Olahraga", "Intensitas", "Durasi (mnt)", "Kalori (kkal)")
+        lebar = (115, 130, 80, 85, 95)
+        frm_tabel = tk.Frame(isi, bg=KARTU)
+        frm_tabel.pack(fill="both", expand=True)
+        self.tabel = ttk.Treeview(frm_tabel, columns=kolom, show="headings", height=7)
+        for k, j, w in zip(kolom, judul, lebar):
+            self.tabel.heading(k, text=j)
+            self.tabel.column(k, width=w, anchor="center")
+        self.tabel.tag_configure("genap", background=BG, foreground=TEKS)
+        self.tabel.tag_configure("ganjil", background=KARTU, foreground=TEKS)
+        sb = ttk.Scrollbar(frm_tabel, orient="vertical", command=self.tabel.yview)
+        self.tabel.configure(yscrollcommand=sb.set)
+        self.tabel.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+
+        frm_aksi = tk.Frame(isi, bg=KARTU)
+        frm_aksi.pack(fill="x", pady=(8, 0))
+        TombolModern(frm_aksi, "↩ Undo", self.aksi_undo,
+                     warna=FIELD, hover=GARIS, fg=ABU).pack(side="left", padx=(0, 6))
+        TombolModern(frm_aksi, "Rekap Harian", self.aksi_rekap,
+                     warna=FIELD, hover=GARIS, fg=TEKS).pack(side="left", padx=6)
+
+        # kartu antrian
+        kartu2, isi2 = buat_kartu(body, "⏳  Antrian Rencana (FIFO)")
+        kartu2.grid(row=1, column=1, sticky="nsew", padx=(8, 0), pady=(12, 0))
+        self.lst_antrian = tk.Listbox(isi2, height=7, relief="flat", bg=FIELD, fg=TEKS,
+                                      font=(FONT, 10), highlightthickness=1,
+                                      highlightbackground=GARIS, selectbackground=GARIS,
+                                      selectforeground=TEKS, activestyle="none")
+        self.lst_antrian.pack(fill="both", expand=True)
+        TombolModern(isi2, "▶ Kerjakan Berikutnya", self.aksi_dequeue,
+                     warna=FIELD, hover=GARIS, fg=NAVY).pack(anchor="w", pady=(8, 0))
+        self._isi_antrian()
+
+    # -------------------------------------------------------- gambar
+    def _gambar_progress(self):
+        # Gambar ulang progress bar dan lingkaran target dari nilai terbaru.
+        c = self.cv_progress
+        c.delete("all")
+        w = c.winfo_width()
+        if w < 10:
+            return
+        c.create_rectangle(0, 1, w, 13, fill=FIELD, outline="")
+        isi = w * min(self._progress_tampil, 100) / 100
+        if isi > 0:
+            c.create_rectangle(0, 1, isi, 13, fill=self._warna_progress, outline="")
+        self._gambar_goal()
+
+    def _gambar_goal(self):
+        if not hasattr(self, "cv_goal"):
+            return
+        c = self.cv_goal
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        if w < 20 or h < 20:
+            return
+        margin = 8
+        c.create_oval(
+            margin, margin, w - margin, h - margin,
+            outline=FIELD, width=8)
+        persen = min(max(self._progress_tampil, 0), 100)
+        if persen > 0:
+            c.create_arc(
+                margin, margin, w - margin, h - margin,
+                start=90, extent=-3.6 * persen, style="arc",
+                outline=self._warna_progress, width=8)
+        c.create_text(
+            w / 2, h / 2 - 2, text=f"{self._persen:.0f}%",
+            fill=TEKS, font=(FONT, 13, "bold"))
+        c.create_text(
+            w / 2, h / 2 + 15, text="MISI",
+            fill=ABU, font=(FONT, 7, "bold"))
+
+    def _animasi_progress(self):
+        if self._progress_animasi_id is not None:
+            self.after_cancel(self._progress_animasi_id)
+            self._progress_animasi_id = None
+
+        mulai = self._progress_tampil
+        tujuan = min(self._persen, 100)
+        langkah = 0
+        jumlah_langkah = 16
+
+        def gerak():
+            nonlocal langkah
+            langkah += 1
+            rasio = langkah / jumlah_langkah
+            halus = 1 - (1 - rasio) ** 3
+            self._progress_tampil = mulai + (tujuan - mulai) * halus
+            self._gambar_progress()
+            if langkah < jumlah_langkah:
+                self._progress_animasi_id = self.after(16, gerak)
+            else:
+                self._progress_tampil = tujuan
+                self._progress_animasi_id = None
+                self._gambar_progress()
+
+        gerak()
+
+    def _gambar_chart(self):
+        # Canvas menggambar total kalori per hari; hijau menandai target tercapai.
+        c = self.cv_chart
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        if w < 80 or h < 100:
+            return
+
+        rekap = self.pencatat.ringkasan_per_hari()
+        hari = []                                    # list of (tanggal, label)
+        for i in range(6, -1, -1):                   # 7 hari, terlama -> hari ini
+            d = datetime.now() - timedelta(days=i)
+            hari.append((d.strftime("%Y-%m-%d"), NAMA_HARI[d.weekday()]))
+
+        jumlah_sesi = {}
+        for aktivitas in self.pencatat.riwayat:
+            jumlah_sesi[aktivitas.tanggal] = jumlah_sesi.get(aktivitas.tanggal, 0) + 1
+        nilai = [rekap.get(tgl, 0) for tgl, _ in hari]
+        sesi = [jumlah_sesi.get(tgl, 0) for tgl, _ in hari]
+        try:
+            target = float(str(self.var_target.get()).strip().replace(",", "."))
+        except (TypeError, ValueError):
+            target = 0
+        if not math.isfinite(target):
+            target = 0
+        maks = max(max(nilai), target, 1)
+
+        atas, bawah = 20, 40
+        tinggi = h - atas - bawah
+        lebar_slot = w / len(hari)
+        lebar_bar = lebar_slot * 0.48
+
+        # garis target (putus-putus)
+        if target > 0:
+            y = atas + tinggi - tinggi * target / maks
+            target_tercapai = nilai[-1] >= target
+            warna_target = HIJAU if target_tercapai else ABU
+            c.create_line(0, y, w, y, fill=warna_target, dash=(4, 3))
+            c.create_text(w - 4, y - 8, text=f"target {target:g}", anchor="e",
+                          fill=warna_target, font=(FONT, 8))
+
+        for i, (tgl, label) in enumerate(hari):
+            x0 = i * lebar_slot + (lebar_slot - lebar_bar) / 2
+            x1 = x0 + lebar_bar
+            tinggi_bar = tinggi * nilai[i] / maks
+            y1 = atas + tinggi
+            warna = AKSEN if i == len(hari) - 1 else BIRU_MUDA
+            if i == len(hari) - 1 and target > 0 and nilai[i] >= target:
+                warna = HIJAU
+            if nilai[i] > 0:
+                c.create_rectangle(x0, y1 - tinggi_bar, x1, y1, fill=warna, outline="")
+                c.create_text((x0 + x1) / 2, y1 - tinggi_bar - 9, text=f"{nilai[i]:.0f}",
+                              fill=TEKS, font=(FONT, 8, "bold"))
+            else:
+                c.create_rectangle(x0, y1 - 2, x1, y1, fill=GARIS, outline="")
+            c.create_text((x0 + x1) / 2, y1 + 11,
+                          text=f"{label}\n{sesi[i]} sesi",
+                          fill=AKSEN if sesi[i] else ABU,
+                          font=(FONT, 8, "bold") if sesi[i] else (FONT, 8))
+
+    # ----------------------------------------------------------- helper
+    def _hentikan_animasi_hasil(self):
+        if self._hasil_animasi_id is not None:
+            self.after_cancel(self._hasil_animasi_id)
+            self._hasil_animasi_id = None
+        if hasattr(self, "lbl_hasil"):
+            self.lbl_hasil.config(font=(FONT, 22, "bold"))
+
+    def _animasi_hasil(self, kalori):
+        # Hitung angka hasil naik bertahap menggunakan event loop Tkinter.
+        self._hentikan_animasi_hasil()
+        jumlah_langkah = 24
+        langkah = 0
+
+        def gerak():
+            nonlocal langkah
+            langkah += 1
+            rasio = langkah / jumlah_langkah
+            halus = 1 - (1 - rasio) ** 3
+            nilai = kalori * halus
+            ukuran = 22 + round(4 * (1 - rasio))
+            self.var_hasil.set(format_kkal(nilai))
+            self.lbl_hasil.config(font=(FONT, ukuran, "bold"))
+            if langkah < jumlah_langkah:
+                self._hasil_animasi_id = self.after(18, gerak)
+            else:
+                self.var_hasil.set(format_kkal(kalori))
+                self.lbl_hasil.config(font=(FONT, 22, "bold"))
+                self._hasil_animasi_id = None
+
+        gerak()
+
+    def _reset_hasil(self):
+        self._hentikan_animasi_hasil()
+        self.var_hasil.set("0.0 kkal")
+        self.var_setara.set("Pilih latihan lalu tekan Hitung")
+
+    def _update_deskripsi_intensitas(self):
+        level = self.var_level.get()
+        teks = DESKRIPSI_INTENSITAS[level]
+        if self.var_olahraga.get() == "Jalan Kaki":
+            kecepatan = KECEPATAN_JALAN_KAKI[level]
+            teks += f" Perkiraan kecepatan: {kecepatan:.1f} km/jam."
+        self.lbl_deskripsi_intensitas.config(text=teks)
+
+    def _intensitas_berubah(self, *_):
+        self._update_deskripsi_intensitas()
+        self._reset_hasil()
+
+    def _toggle_kelompok(self, _event=None):
+        # Tampilkan input beban atau jarak hanya untuk olahraga yang sesuai.
+        nama = self.var_olahraga.get()
+        if nama == "Angkat Beban":
+            self.lbl_kelompok.grid()
+            self.cb_kelompok.grid()
+            self.lbl_detail_beban.grid()
+            self.frm_detail_beban.grid()
+        else:
+            self.lbl_kelompok.grid_remove()
+            self.cb_kelompok.grid_remove()
+            self.lbl_detail_beban.grid_remove()
+            self.frm_detail_beban.grid_remove()
+        if nama in OLAHRAGA_BERJARAK:
+            self.lbl_jarak.grid()
+            self.frm_jarak.grid()
+            self.var_satuan_jarak.set("m" if nama == "Berenang" else "km")
+        else:
+            self.lbl_jarak.grid_remove()
+            self.frm_jarak.grid_remove()
+        self._update_deskripsi_intensitas()
+        self._reset_hasil()
+
+    def _ambil_input(self):
+        """Kumpulkan data formulir; tampilkan peringatan jika input tidak valid."""
+        try:
+            berat, durasi = validasi_input(self.var_berat.get(), self.var_durasi.get())
+        except ValueError as err:
+            messagebox.showwarning("Input tidak valid", str(err))
+            return None
+        nama = self.var_olahraga.get()
+        level = self.var_level.get()
+        olahraga = OlahragaIntensitas(nama, DAFTAR_MET[nama], level)
+        kelompok = self.var_kelompok.get() if nama == "Angkat Beban" else None
+        detail_beban = (None, None, None)
+        if nama == "Angkat Beban":
+            try:
+                detail_beban = validasi_detail_beban(
+                    self.var_beban.get(),
+                    self.var_set_count.get(),
+                    self.var_repetisi.get())
+            except ValueError as err:
+                messagebox.showwarning("Detail latihan tidak valid", str(err))
+                return None
+        jarak_km = None
+        if nama in OLAHRAGA_BERJARAK:
+            try:
+                jarak_km = validasi_jarak(
+                    self.var_jarak.get(), self.var_satuan_jarak.get())
+            except ValueError as err:
+                messagebox.showwarning("Jarak tidak valid", str(err))
+                return None
+        return olahraga, berat, durasi, kelompok, *detail_beban, jarak_km
+
+    def _isi_tabel(self):
+        # Tampilkan catatan terbaru di baris teratas.
+        for item in self.tabel.get_children():
+            self.tabel.delete(item)
+        for idx, a in enumerate(reversed(self.pencatat.riwayat)):    # terbaru di atas
+            tag = "genap" if idx % 2 else "ganjil"
+            nama = f"{a.nama} ({a.kelompok})" if a.kelompok else a.nama
+            if a.beban_kg is not None:
+                nama += f" · {a.beban_kg:g} kg × {a.set_count} × {a.repetisi}"
+            if a.jarak_km is not None:
+                nama += f" · {format_jarak(a.jarak_km)}"
+            self.tabel.insert("", "end", tags=(tag,),
+                              values=(a.waktu, nama, a.level,
+                                      f"{a.durasi:g}", f"{a.kalori:.1f}"))
+
+    def _isi_antrian(self):
+        # Perbarui daftar rencana sesuai urutan FIFO.
+        self.lst_antrian.delete(0, "end")
+        if self.antrian.is_empty():
+            self.lst_antrian.insert("end", "  (antrian kosong)")
+            self.lst_antrian.itemconfig(0, fg=ABU)
+            return
+        for i, (nama, level, durasi, kelompok, beban, set_count, repetisi, jarak_km) in enumerate(
+                self.antrian.items(), start=1):
+            detail = f" ({kelompok})" if kelompok else ""
+            if beban is not None:
+                detail += f" · {beban:g} kg × {set_count} × {repetisi}"
+            if jarak_km is not None:
+                detail += f" · {format_jarak(jarak_km)}"
+            self.lst_antrian.insert(
+                "end", f"  {i}. {nama}{detail}  •  {level}  •  {durasi:g} mnt")
+
+    def _update_total(self):
+        # Segarkan ringkasan harian/mingguan, status target, dan grafik.
+        hari_ini = datetime.now().strftime("%Y-%m-%d")
+        total = self.pencatat.total_harian(hari_ini)
+        self.lbl_total.config(text=format_kkal(total))
+        tanggal_periode = {
+            (datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")
+            for i in range(7)
+        }
+        aktivitas_minggu = [
+            aktivitas for aktivitas in self.pencatat.riwayat
+            if aktivitas.tanggal in tanggal_periode
+        ]
+        total_minggu = sum(aktivitas.kalori for aktivitas in aktivitas_minggu)
+        self.lbl_week_calories.config(text=format_kkal(total_minggu))
+        self.lbl_week_sessions.config(
+            text=f"{len(aktivitas_minggu)} sesi"
+            f"  •  {len({aktivitas.tanggal for aktivitas in aktivitas_minggu})} hari aktif")
+        try:
+            target = float(str(self.var_target.get()).strip().replace(",", "."))
+        except (TypeError, ValueError):
+            target = 0
+        if not math.isfinite(target):
+            target = 0
+        teks, warna = status_target(total, target)
+        self.lbl_status.config(text=teks, fg=warna)
+        self._persen = total / target * 100 if target > 0 else 0
+        self._warna_progress = warna
+        if target <= 0:
+            misi = "🎯  Atur target kalori untuk memulai misi."
+        elif self._persen >= 100:
+            misi = "🏆  Misi selesai! Kamu berhasil mencapai target hari ini."
+        elif self._persen >= 70:
+            misi = f"🔥  Tinggal {format_kkal(target - total)} lagi menuju target!"
+        elif self._persen >= 30:
+            misi = "⚡  Progres bagus! Satu latihan lagi bisa mendekatkanmu."
+        else:
+            misi = "🚀  Misi dimulai dari satu gerakan. Yuk catat latihanmu!"
+        self.lbl_misi.config(text=misi)
+        self._animasi_progress()
+        self._gambar_chart()
+
+    def _catat(
+            self, olahraga, berat, durasi, kelompok=None, beban_kg=None,
+            set_count=None, repetisi=None, jarak_km=None):
+        # Satu alur pencatatan dipakai tombol Catat dan eksekusi antrian.
+        kalori = hitung_estimasi_kalori(olahraga, berat, durasi, jarak_km)
+        aktivitas = Aktivitas(olahraga.nama, olahraga.intensitas(), durasi, berat, kalori,
+                              kelompok=kelompok, beban_kg=beban_kg,
+                              set_count=set_count, repetisi=repetisi,
+                              jarak_km=jarak_km)
+        self.pencatat.tambah(aktivitas)
+        self._isi_tabel()
+        self._update_total()
+        return kalori
+
+    # ------------------------------------------------------------ aksi
+    def aksi_hitung(self):
+        # Estimasikan kalori tanpa menambahkan aktivitas ke riwayat.
+        data = self._ambil_input()
+        if data is None:
+            return
+        olahraga, berat, durasi = data[:3]
+        jarak_km = data[-1]
+        kalori = hitung_estimasi_kalori(olahraga, berat, durasi, jarak_km)
+        self._animasi_hasil(kalori)
+        if olahraga.nama == "Jalan Kaki":
+            kecepatan = KECEPATAN_JALAN_KAKI[olahraga.level]
+            self.var_setara.set(f"Perkiraan kecepatan • {kecepatan:.1f} km/jam")
+        elif olahraga.nama in OLAHRAGA_KALORI_DARI_JARAK:
+            kecepatan = jarak_km / (durasi / 60)
+            self.var_setara.set(
+                f"Perkiraan dari jarak • {kecepatan:.1f} km/jam")
+        else:
+            self.var_setara.set(setara_makanan(kalori))
+
+    def aksi_catat(self):
+        # Hitung, simpan aktivitas, lalu tampilkan konfirmasi.
+        data = self._ambil_input()
+        if data is None:
+            return
+        kalori = self._catat(*data)
+        self._animasi_hasil(kalori)
+        olahraga, _berat, durasi = data[:3]
+        jarak_km = data[-1]
+        if olahraga.nama == "Jalan Kaki":
+            kecepatan = KECEPATAN_JALAN_KAKI[olahraga.level]
+            keterangan = f"Kecepatan {kecepatan:.1f} km/jam"
+        elif olahraga.nama in OLAHRAGA_KALORI_DARI_JARAK:
+            kecepatan = jarak_km / (durasi / 60)
+            keterangan = f"{format_jarak(jarak_km)} • {kecepatan:.1f} km/jam"
+        else:
+            keterangan = setara_makanan(kalori)
+        self.var_setara.set("✔ Tercatat • " + keterangan)
+
+    def aksi_undo(self):
+        terakhir = self.pencatat.undo()
+        if terakhir is None:
+            messagebox.showinfo("Undo", "Tidak ada catatan yang bisa di-undo.")
+            return
+        self._isi_tabel()
+        self._update_total()
+        self._hentikan_animasi_hasil()
+        self.var_hasil.set("-")
+        self.var_setara.set(f"Dibatalkan: {terakhir.nama} ({terakhir.kalori:.1f} kkal)")
+
+    def aksi_reset(self):
+        if not self.pencatat.riwayat:
+            messagebox.showinfo("Reset Riwayat", "Riwayat latihan sudah kosong.")
+            return
+        if not messagebox.askyesno(
+                "Reset semua riwayat?",
+                "Semua catatan latihan dan progres akan dihapus permanen. Lanjutkan?"):
+            return
+        try:
+            self.pencatat.reset()
+        except OSError as err:
+            messagebox.showerror(
+                "Reset gagal",
+                f"Riwayat tidak dapat dihapus.\n\nDetail: {err}")
+            return
+        self._isi_tabel()
+        self._update_total()
+        self._hentikan_animasi_hasil()
+        self.var_hasil.set("-")
+        self.var_setara.set("Riwayat latihan berhasil direset")
+
+    def aksi_enqueue(self):
+        # Validasi dan simpan rencana latihan tanpa mencatatnya dahulu.
+        try:
+            _, durasi = validasi_input("1", self.var_durasi.get())
+        except ValueError as err:
+            messagebox.showwarning("Input tidak valid", str(err))
+            return
+        nama = self.var_olahraga.get()
+        kelompok = self.var_kelompok.get() if nama == "Angkat Beban" else None
+        detail_beban = (None, None, None)
+        if nama == "Angkat Beban":
+            try:
+                detail_beban = validasi_detail_beban(
+                    self.var_beban.get(),
+                    self.var_set_count.get(),
+                    self.var_repetisi.get())
+            except ValueError as err:
+                messagebox.showwarning("Detail latihan tidak valid", str(err))
+                return
+        jarak_km = None
+        if nama in OLAHRAGA_BERJARAK:
+            try:
+                jarak_km = validasi_jarak(
+                    self.var_jarak.get(), self.var_satuan_jarak.get())
+            except ValueError as err:
+                messagebox.showwarning("Jarak tidak valid", str(err))
+                return
+        self.antrian.enqueue(
+            (nama, self.var_level.get(), durasi, kelompok, *detail_beban, jarak_km))
+        self._isi_antrian()
+
+    def aksi_dequeue(self):
+        # Ambil rencana terdepan, hitung dengan berat saat ini, lalu catat.
+        if self.antrian.is_empty():
+            messagebox.showinfo("Antrian", "Antrian rencana masih kosong.")
+            return
+        try:
+            berat, _ = validasi_input(self.var_berat.get(), "1")
+        except ValueError as err:
+            messagebox.showwarning("Input tidak valid", str(err))
+            return
+        (nama, level, durasi, kelompok, beban, set_count, repetisi,
+         jarak_km) = self.antrian.dequeue()
+        olahraga = OlahragaIntensitas(nama, DAFTAR_MET[nama], level)
+        kalori = self._catat(
+            olahraga, berat, durasi, kelompok, beban, set_count, repetisi, jarak_km)
+        self._isi_antrian()
+        self._animasi_hasil(kalori)
+        if nama == "Jalan Kaki":
+            kecepatan = KECEPATAN_JALAN_KAKI[level]
+            detail_jarak = f" • {kecepatan:.1f} km/jam"
+        elif nama in OLAHRAGA_KALORI_DARI_JARAK and jarak_km is not None:
+            kecepatan = jarak_km / (durasi / 60)
+            detail_jarak = f" • {format_jarak(jarak_km)} • {kecepatan:.1f} km/jam"
+        else:
+            detail_jarak = ""
+        self.var_setara.set(f"✔ Rencana dikerjakan: {nama}{detail_jarak}")
+
+    def aksi_rekap(self):
+        rekap = self.pencatat.ringkasan_per_hari()
+        if not rekap:
+            messagebox.showinfo("Rekap Harian", "Belum ada riwayat.")
+            return
+        baris = []
+        for tgl in sorted(rekap, reverse=True):
+            baris.append(f"{tgl}  :  {format_kkal(rekap[tgl])}")
+        messagebox.showinfo("Rekap Kalori Harian", "\n".join(baris))
