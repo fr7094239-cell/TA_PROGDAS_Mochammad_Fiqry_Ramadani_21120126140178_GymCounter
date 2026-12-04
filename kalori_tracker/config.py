@@ -2,7 +2,8 @@
 
 import os
 
-# MODUL 1: Variabel, tipe data, dan array
+# MODUL 1 — Variabel, tipe data, dan list/dict
+# DAFTAR_MET, DAFTAR_INTENSITAS, dan NAMA_HARI menyimpan data tetap.
 # ======================================================================
 FILE_DATA = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -47,7 +48,7 @@ DAFTAR_KELOMPOK_OTOT = (
     "Seluruh Tubuh (Full Body)",
 )
 OLAHRAGA_BERJARAK = {
-    "Jogging", "Lari", "Bersepeda", "Berenang",
+    "Jogging", "Lari",
 }
 OLAHRAGA_KALORI_DARI_JARAK = {"Jogging", "Lari"}
 

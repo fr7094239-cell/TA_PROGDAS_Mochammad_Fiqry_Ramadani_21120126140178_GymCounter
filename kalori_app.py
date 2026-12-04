@@ -1,4 +1,4 @@
-"""Launcher aplikasi Kalori Burn Tracker."""
+"""Launcher aplikasi KaloriKU."""
 
 # Impor jendela utama dari paket; jalankan file ini dari folder proyek.
 from kalori_tracker.ui import AplikasiKalori

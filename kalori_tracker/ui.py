@@ -4,6 +4,7 @@ import math
 import tkinter as tk
 from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
+from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 from .calculations import (
     format_jarak,
@@ -43,19 +44,21 @@ from .config import (
     TARGET_DEFAULT,
     TEKS,
 )
-from .models import OlahragaIntensitas, Queue
+from .models import OlahragaIntensitas, Queue, Aktivitas
 from .storage import PencatatKalori
 from .widgets import PilihanSegmen, TombolModern, buat_entry, buat_kartu, buat_label_kecil
 
 
-# MODUL 7: GUI programming (tkinter)
+# GUI Tkinter — form, tombol, tabel riwayat, grafik, dan antrian aplikasi.
+# MODUL 8 — GUI Programming
+# MODUL 2 — Pengkondisian; MODUL 3 — Perulangan; MODUL 5 — OOP.
 # ======================================================================
 class AplikasiKalori(tk.Tk):
     def __init__(self):
         # Siapkan data, variabel formulir, gaya, lalu susun seluruh tampilan.
         super().__init__()
-        self.title("Kalori Burn Tracker")
-        self.geometry("1040x800")
+        self.title("KaloriKU")
+        self.geometry("1040x720")
         self.minsize(900, 620)
         self.configure(bg=BG)
 
@@ -81,6 +84,8 @@ class AplikasiKalori(tk.Tk):
         self._progress_animasi_id = None
         self._warna_progress = ABU
         self._hasil_animasi_id = None
+        self._logo_animasi_id = None
+        self._logo_image_tk = None
 
         self._atur_style()
         self._buat_header()
@@ -96,7 +101,7 @@ class AplikasiKalori(tk.Tk):
         style.theme_use("clam")
         style.configure("Treeview", background=KARTU, fieldbackground=KARTU,
                         foreground=TEKS, rowheight=28, borderwidth=0, font=(FONT, 10))
-        style.configure("Treeview.Heading", background=HEADER, foreground=TEKS,
+        style.configure("Treeview.Heading", background=HEADER, foreground="white",
                         font=(FONT, 10, "bold"), relief="flat", padding=6)
         style.map("Treeview.Heading", background=[("active", HEADER)])
         style.map("Treeview", background=[("selected", GARIS)],
@@ -125,25 +130,22 @@ class AplikasiKalori(tk.Tk):
 
         kiri = tk.Frame(header, bg=HEADER)
         kiri.pack(side="left")
-        tk.Label(kiri, text="🔥  KALORI BURN TRACKER", bg=HEADER, fg="white",
-                 font=(FONT, 19, "bold")).pack(anchor="w")
+        logo_row = tk.Frame(kiri, bg=HEADER)
+        logo_row.pack(anchor="w")
+
+        self.cv_logo_api = tk.Canvas(
+            logo_row, width=72, height=72, bg=HEADER,
+            highlightthickness=0, borderwidth=0)
+        self.cv_logo_api.pack(side="left", padx=(0, 8))
+
+        tk.Label(logo_row, text="KALORIKU", bg=HEADER, fg="white",
+                 font=(FONT, 19, "bold")).pack(side="left")
+
         tk.Label(kiri, text="GERAK HARI INI, LEBIH DEKAT KE TARGET",
-                 bg=HEADER, fg=ABU, font=(FONT, 9, "bold")).pack(anchor="w", pady=(3, 0))
+                 bg=HEADER, fg=BIRU_MUDA, font=(FONT, 9, "bold")).pack(anchor="w", pady=(3, 0))
 
-        sekarang = datetime.now()
-        tgl = f"{NAMA_HARI_PENUH[sekarang.weekday()]}, {sekarang.strftime('%d-%m-%Y')}"
-        TombolModern(
-            header, "Reset Riwayat", self.aksi_reset,
-            warna="#FEE2E2", hover="#FECACA", fg="#B91C1C"
-        ).pack(side="right", padx=(12, 0))
-        badge = tk.Frame(header, bg=KARTU, padx=13, pady=9)
-        badge.pack(side="right")
-        tk.Label(badge, text="HARI INI", bg=KARTU, fg=ABU,
-                 font=(FONT, 8, "bold")).pack(anchor="e")
-        tk.Label(badge, text=tgl, bg=KARTU, fg=TEKS,
-                 font=(FONT, 10, "bold")).pack(anchor="e", pady=(2, 0))
-
-        tk.Frame(self, bg=AKSEN, height=4).pack(fill="x")
+        self._logo_frame = 0
+        self._animasi_logo_api()
 
     # ------------------------------------------------------------- body
     def _buat_body(self):
@@ -409,6 +411,9 @@ class AplikasiKalori(tk.Tk):
         frm_aksi.pack(fill="x", pady=(8, 0))
         TombolModern(frm_aksi, "↩ Undo", self.aksi_undo,
                      warna=FIELD, hover=GARIS, fg=ABU).pack(side="left", padx=(0, 6))
+        TombolModern(frm_aksi, "Reset Riwayat", self.aksi_reset,
+                     warna="#FEE2E2", hover="#FECACA",
+                     fg="#991B1B").pack(side="left", padx=6)
         TombolModern(frm_aksi, "Rekap Harian", self.aksi_rekap,
                      warna=FIELD, hover=GARIS, fg=TEKS).pack(side="left", padx=6)
 
@@ -599,6 +604,8 @@ class AplikasiKalori(tk.Tk):
         self._reset_hasil()
 
     def _toggle_kelompok(self, _event=None):
+        if _event is not None:
+            _event.widget.selection_clear()
         # Tampilkan input beban atau jarak hanya untuk olahraga yang sesuai.
         nama = self.var_olahraga.get()
         if nama == "Angkat Beban":
@@ -782,6 +789,7 @@ class AplikasiKalori(tk.Tk):
     def aksi_undo(self):
         terakhir = self.pencatat.undo()
         if terakhir is None:
+            self.var_setara.set("Tidak ada catatan yang bisa di-undo")
             messagebox.showinfo("Undo", "Tidak ada catatan yang bisa di-undo.")
             return
         self._isi_tabel()
@@ -792,6 +800,7 @@ class AplikasiKalori(tk.Tk):
 
     def aksi_reset(self):
         if not self.pencatat.riwayat:
+            self.var_setara.set("Riwayat latihan sudah kosong")
             messagebox.showinfo("Reset Riwayat", "Riwayat latihan sudah kosong.")
             return
         if not messagebox.askyesno(
@@ -878,3 +887,67 @@ class AplikasiKalori(tk.Tk):
         for tgl in sorted(rekap, reverse=True):
             baris.append(f"{tgl}  :  {format_kkal(rekap[tgl])}")
         messagebox.showinfo("Rekap Kalori Harian", "\n".join(baris))
+
+    def _animasi_logo_api(self):
+        """Merender logo api HD dengan antialiasing dan efek cahaya."""
+        if not hasattr(self, "cv_logo_api"):
+            return
+
+        frame = getattr(self, "_logo_frame", 0)
+        phase = frame % 20
+        sway = (phase - 10) * 0.16
+
+        scale = 4
+        size = 72 * scale
+        center = size / 2
+
+        flame = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(flame)
+
+        def points(values):
+            return [(int(x * scale), int(y * scale)) for x, y in values]
+
+        # Lapisan luar dengan bentuk api yang lebih organik dan halus.
+        draw.polygon(points([
+            (18 + sway, 64), (9, 54), (7, 41), (11, 29),
+            (18, 23), (21 + sway * 0.5, 13), (27, 22),
+            (31, 7), (39, 21), (47, 31), (49 + sway * 0.4, 43),
+            (45, 57), (36 + sway, 65),
+        ]), fill=(255, 74, 24, 255))
+
+        # Lapisan oranye memiliki lekukan dan tinggi yang berubah.
+        draw.polygon(points([
+            (18 + sway, 60), (12, 51), (13, 39), (20, 31),
+            (24 + sway * 0.3, 36), (29, 22), (35, 31),
+            (42, 39), (43 + sway * 0.3, 51), (36, 60),
+        ]), fill=(255, 139, 21, 255))
+
+        # Lapisan kuning dan inti panas.
+        draw.polygon(points([
+            (20, 58), (16, 49), (20 + sway * 0.2, 39),
+            (27, 31), (31 + sway * 0.2, 40),
+            (38, 46), (35, 56), (28, 61),
+        ]), fill=(255, 203, 53, 255))
+
+        draw.polygon(points([
+            (24, 56), (21, 50), (24, 43),
+            (28, 38), (32, 45), (32, 53), (28, 57),
+        ]), fill=(255, 246, 166, 255))
+
+        # Glow lembut di balik api.
+        glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        glow_draw = ImageDraw.Draw(glow)
+        glow_draw.ellipse((int(12 * scale), int(18 * scale), int(60 * scale), int(68 * scale)),
+                          fill=(255, 120, 25, 64))
+        glow = glow.filter(ImageFilter.GaussianBlur(7 * scale))
+
+        glow.alpha_composite(flame)
+        flame = glow.resize((72, 72), Image.Resampling.LANCZOS)
+
+        self._logo_image_tk = ImageTk.PhotoImage(flame)
+        canvas = self.cv_logo_api
+        canvas.delete("all")
+        canvas.create_image(36, 36, image=self._logo_image_tk)
+
+        self._logo_frame = frame + 1
+        self._logo_animasi_id = self.after(120, self._animasi_logo_api)

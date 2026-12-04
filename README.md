@@ -1,1 +1,53 @@
-# TA_PROGDAS_Mochammad_Fiqry_Ramadani_21120126140178_GymCounter
+# TA_PROGDAS_Mochammad_Fiqry_Ramadani_21120126140178_KaloriKU
+
+Aplikasi **KaloriKU** adalah aplikasi penghitung dan pencatat pembakaran kalori olahraga berbasis Python dan Tkinter.
+
+## Pemetaan Modul dan Implementasi
+
+### 1 — Variabel, Tipe Data, dan List/Dict
+
+- **Lokasi:** `kalori_tracker/config.py`
+- Menyimpan `DAFTAR_MET`, `DAFTAR_INTENSITAS`, `NAMA_HARI`, target default, berat default, dan palet warna.
+
+### 2 — Pengkondisian
+
+- **Lokasi:** `storage.py`, `calculations.py`, dan `ui.py`
+- Mengecek tanggal aktivitas, status target, jenis olahraga, validasi input, serta kondisi tampilan aplikasi.
+
+### 3 — Perulangan
+
+- **Lokasi:** `storage.py`, `widgets.py`, dan `ui.py`
+- Memproses riwayat, mengisi pilihan olahraga dan durasi, membuat segmen intensitas, mengisi tabel, dan menggambar grafik tujuh hari.
+
+### 4 — Fungsi dan Method
+
+- **Lokasi:** `calculations.py`, `models.py`, `storage.py`, dan `ui.py`
+- Memvalidasi input, menghitung kalori, memformat hasil, mengelola riwayat, dan menjalankan aksi tombol.
+
+### 5 — OOP (Object-Oriented Programming)
+
+- **Lokasi:** `models.py`, `storage.py`, `widgets.py`, dan `ui.py`
+- Menggunakan class `Olahraga`, `OlahragaIntensitas`, `Aktivitas`, `PencatatKalori`, `TombolModern`, `PilihanSegmen`, dan `AplikasiKalori`.
+
+### 7 — Struktur Data
+
+- **Lokasi:** `models.py` dan `storage.py`
+- `Stack` digunakan untuk fitur Undo dengan prinsip LIFO.
+- Catatan yang dimuat dari file tetap dapat di-Undo; tombol Reset Riwayat tersedia pada kartu Riwayat Latihan.
+- `Queue` digunakan untuk rencana latihan dengan prinsip FIFO.
+
+### 8 — GUI Programming
+
+- **Lokasi:** `ui.py` dan `widgets.py`
+- Membuat form input, total harian, progress target, grafik tujuh hari, tabel riwayat, daftar antrian, dan tombol aplikasi menggunakan Tkinter.
+
+## Struktur File Utama
+
+- `kalori_app.py`: Menjalankan aplikasi.
+- `kalori_tracker/config.py`: Menyimpan konfigurasi dan data tetap.
+- `kalori_tracker/calculations.py`: Memvalidasi input dan menghitung kalori.
+- `kalori_tracker/models.py`: Berisi class olahraga, aktivitas, Stack, dan Queue.
+- `kalori_tracker/storage.py`: Mengelola riwayat dan penyimpanan JSON.
+- `kalori_tracker/widgets.py`: Menyediakan komponen GUI yang dapat digunakan kembali.
+- `kalori_tracker/ui.py`: Mengatur tampilan dan interaksi pengguna.
+- `riwayat_kalori.json`: Menyimpan riwayat aktivitas secara permanen.

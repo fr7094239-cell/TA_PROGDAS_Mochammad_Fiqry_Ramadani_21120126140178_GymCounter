@@ -1,1 +1,1 @@
-"""Modul untuk aplikasi Kalori Burn Tracker."""
+"""Modul untuk aplikasi KaloriKU."""

@@ -6,45 +6,55 @@ from datetime import datetime
 
 from .config import DAFTAR_INTENSITAS
 
+# MODUL 4 — Function dan Method
+# MODUL 5 — OOP (Object-Oriented Programming)
+# Struktur Data — Stack dan Queue
+
 
 # OlahragaIntensitas mewarisi rumus dasar Olahraga dan menambahkan faktor MET.
 class Olahraga:
-    """Kelas dasar: olahraga dengan nilai MET tetap."""
+    """Kelas dasar yang menyimpan nama dan nilai MET olahraga."""
 
     def __init__(self, nama, met):
+        """Menyimpan nama olahraga dan nilai MET-nya."""
         self.nama = nama
         self.met = met
 
     def hitung_kalori(self, berat_kg, durasi_menit):
-        # MODUL 4: method dengan parameter & return value
+        """Menghitung kalori dari MET, berat badan, dan durasi menit."""
         return self.met * berat_kg * (durasi_menit / 60)
 
     def intensitas(self):
+        """Mengembalikan intensitas dasar untuk Olahraga."""
         return "Sedang"
 
 
 class OlahragaIntensitas(Olahraga):
-    """Turunan Olahraga: kalori dikali faktor intensitas (method di-override)."""
+    """Olahraga dengan intensitas yang mengubah hasil perhitungan kalori."""
 
     def __init__(self, nama, met, level):
+        """Menyimpan olahraga, tingkat intensitas, dan faktor pengalinya."""
         super().__init__(nama, met)
         self.level = level
         self.faktor = DAFTAR_INTENSITAS[level]
 
     def hitung_kalori(self, berat_kg, durasi_menit):
+        """Menghitung kalori dasar, lalu mengalikannya dengan faktor intensitas."""
         dasar = super().hitung_kalori(berat_kg, durasi_menit)
         return dasar * self.faktor
 
     def intensitas(self):
+        """Mengembalikan tingkat intensitas yang dipilih pengguna."""
         return self.level
 
 
 class Aktivitas:
-    """Satu catatan latihan yang dapat disimpan sebagai objek dan JSON."""
+    """Menyimpan satu catatan aktivitas olahraga."""
 
     def __init__(
             self, nama, level, durasi, berat, kalori, waktu=None, kelompok=None,
             beban_kg=None, set_count=None, repetisi=None, jarak_km=None):
+        """Mengisi data catatan aktivitas beserta data tambahan yang tersedia."""
         self.nama = nama
         self.level = level
         self.durasi = durasi
@@ -59,15 +69,16 @@ class Aktivitas:
 
     @property
     def tanggal(self):
+        """Mengambil tanggal dalam format YYYY-MM-DD dari waktu aktivitas."""
         return self.waktu[:10]
 
     def to_dict(self):
-        # Konversi ke dictionary agar bisa ditulis oleh modul storage.
+        """Mengubah data aktivitas menjadi dictionary untuk penyimpanan JSON."""
         return self.__dict__.copy()
 
     @staticmethod
     def from_dict(d):
-        # Validasi ulang data dari file sebelum dipakai sebagai aktivitas.
+        """Memvalidasi dan mengubah dictionary JSON menjadi objek Aktivitas."""
         durasi = float(d["durasi"])
         berat = float(d["berat"])
         kalori = float(d["kalori"])
@@ -97,48 +108,60 @@ class Aktivitas:
 # ======================================================================
 
 class Stack:
-    """Stack LIFO; UNDO mengambil aktivitas terakhir yang ditambahkan."""
+    """Struktur data Stack dengan prinsip LIFO untuk fitur Undo."""
 
     def __init__(self):
+        """Menyiapkan list kosong sebagai penyimpanan Stack."""
         self._data = []
 
     def push(self, item):
+        """Menambahkan item ke bagian atas Stack."""
         self._data.append(item)
 
     def pop(self):
+        """Mengambil dan menghapus item paling atas, atau None jika kosong."""
         if self.is_empty():
             return None
         return self._data.pop()
 
     def peek(self):
+        """Melihat item paling atas tanpa menghapusnya."""
         return None if self.is_empty() else self._data[-1]
 
     def is_empty(self):
+        """Memeriksa apakah Stack tidak memiliki data."""
         return len(self._data) == 0
 
     def size(self):
+        """Mengembalikan jumlah item dalam Stack."""
         return len(self._data)
 
     def clear(self):
+        """Menghapus seluruh item dalam Stack."""
         self._data.clear()
 
 
 class Queue:
-    """Queue FIFO; rencana latihan dijalankan sesuai urutan masuk."""
+    """Struktur data Queue dengan prinsip FIFO untuk rencana latihan."""
 
     def __init__(self):
+        """Menyiapkan deque kosong sebagai penyimpanan Queue."""
         self._data = deque()
 
     def enqueue(self, item):
+        """Menambahkan item ke bagian belakang Queue."""
         self._data.append(item)
 
     def dequeue(self):
+        """Mengambil dan menghapus item paling depan Queue."""
         if self.is_empty():
             return None
         return self._data.popleft()
 
     def is_empty(self):
+        """Memeriksa apakah Queue tidak memiliki data."""
         return len(self._data) == 0
 
     def items(self):
+        """Mengembalikan salinan isi Queue dalam bentuk list."""
         return list(self._data)

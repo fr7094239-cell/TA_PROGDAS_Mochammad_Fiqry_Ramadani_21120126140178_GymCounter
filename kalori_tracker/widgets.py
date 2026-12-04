@@ -13,16 +13,17 @@ from .config import (
     TEKS,
     WARNA_INTENSITAS,
 )
-# MODUL 5 + 7: Komponen GUI buatan sendiri (OOP)
+# MODUL 5 — OOP: TombolModern dan PilihanSegmen dibuat sebagai class Tkinter.
+# MODUL 8 — GUI Programming: komponen dapat digunakan kembali oleh ui.py.
 # ======================================================================
 # Tombol berbasis Label agar warna dan efek hover dapat dikustomisasi.
 class TombolModern(tk.Label):
-    """Tombol datar berwarna dengan efek hover (berbasis Label agar tampil
-    sama di Windows, Linux, dan macOS)."""
+    """Tombol berbasis tk.Label dengan warna, hover, dan efek tekan."""
 
     def __init__(
             self, master, teks, command, warna=AKSEN, hover=AKSEN_GELAP,
             fg="white"):
+        """Membuat label yang menjalankan command saat diklik."""
         super().__init__(master, text=teks, bg=warna, fg=fg, cursor="hand2",
                          font=(FONT, 10, "bold"), padx=16, pady=9, relief="flat")
         self.command = command
@@ -34,21 +35,24 @@ class TombolModern(tk.Label):
         self.bind("<ButtonRelease-1>", self._lepas)
 
     def _tekan(self, _event):
+        """Mengubah tampilan tombol saat tombol mouse ditekan."""
         self.config(pady=6, relief="sunken")
 
     def _lepas(self, _event):
+        """Mengembalikan tampilan tombol lalu menjalankan perintah."""
         self.config(pady=9, relief="flat")
         self.command()
 
 
 class PilihanSegmen(tk.Frame):
-    """Pilihan satu intensitas; segmen aktif diberi warna sesuai levelnya."""
+    """Pilihan segmen yang menyimpan satu nilai dalam StringVar."""
 
     def __init__(self, master, var, pilihan):
+        """Membuat satu label pilihan untuk setiap nilai yang diberikan."""
         super().__init__(master, bg=FIELD)
         self.var = var
         self.tombol = {}
-        for p in pilihan:                                   # perulangan
+        for p in pilihan:
             lb = tk.Label(self, text=p, font=(FONT, 10, "bold"),
                           padx=16, pady=6, cursor="hand2",
                           bg=FIELD, fg=ABU)
@@ -58,9 +62,10 @@ class PilihanSegmen(tk.Frame):
         self.set(var.get())
 
     def set(self, nilai):
+        """Memperbarui StringVar dan memberi warna pada pilihan aktif."""
         self.var.set(nilai)
         for p, lb in self.tombol.items():
-            if p == nilai:                                  # pengkondisian
+            if p == nilai:
                 warna_teks = TEKS if p == "Ringan" else "white"
                 lb.config(bg=WARNA_INTENSITAS[p], fg=warna_teks)
             else:
@@ -68,7 +73,7 @@ class PilihanSegmen(tk.Frame):
 
 
 def buat_kartu(parent, judul):
-    """Buat panel berjudul dan kembalikan panel beserta area isinya."""
+    """Membuat frame kartu dengan judul dan area isi yang dikembalikan."""
     kartu = tk.Frame(
         parent, bg=KARTU, highlightbackground=GARIS, highlightthickness=1)
     tk.Frame(kartu, bg=AKSEN, height=3).pack(fill="x")
@@ -80,7 +85,7 @@ def buat_kartu(parent, judul):
 
 
 def buat_entry(parent, var, lebar=14):
-    """Buat kotak input dengan gaya warna aplikasi."""
+    """Membuat tk.Entry yang terhubung dengan StringVar."""
     return tk.Entry(parent, textvariable=var, width=lebar, font=(FONT, 11),
                     relief="flat", bg=FIELD, fg=TEKS, insertbackground=TEKS,
                     highlightthickness=1, highlightbackground=GARIS,
@@ -88,7 +93,7 @@ def buat_entry(parent, var, lebar=14):
 
 
 def buat_label_kecil(parent, teks):
-    """Buat label kecil untuk judul kolom dan petunjuk formulir."""
+    """Membuat label kecil untuk judul kolom atau petunjuk."""
     return tk.Label(parent, text=teks, bg=KARTU, fg=ABU, font=(FONT, 9, "bold"))
 
 

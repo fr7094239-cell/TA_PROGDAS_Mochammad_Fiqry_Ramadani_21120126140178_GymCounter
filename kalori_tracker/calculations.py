@@ -5,12 +5,10 @@ import math
 from .config import (
     ABU,
     AKSEN,
-    DAFTAR_INTENSITAS,
-    HIJAU,
     KECEPATAN_JALAN_KAKI,
     OLAHRAGA_KALORI_DARI_JARAK,
 )
-# MODUL 4: Function
+# MODUL 4 — Function dan Method
 # ======================================================================
 # Fungsi validasi mengubah teks formulir menjadi angka atau memberi pesan error.
 def validasi_input(berat_str, durasi_str):
@@ -64,13 +62,14 @@ def validasi_jarak(jarak_str, satuan):
 
 
 def format_jarak(jarak_km):
+    """Mengubah jarak kilometer menjadi teks km atau m."""
     if jarak_km < 1:
         return f"{jarak_km * 1000:g} m"
     return f"{jarak_km:g} km"
 
 
 def hitung_estimasi_kalori(olahraga, berat_kg, durasi_menit, jarak_km=None):
-    """Estimate walking by intensity-based speed and running by distance."""
+    """Menghitung estimasi kalori berdasarkan jenis olahraga dan datanya."""
     # Jalan kaki memakai kecepatan dari intensitas; lari memakai jarak aktual.
     if olahraga.nama == "Jalan Kaki":
         kecepatan = KECEPATAN_JALAN_KAKI[olahraga.level]
@@ -81,6 +80,7 @@ def hitung_estimasi_kalori(olahraga, berat_kg, durasi_menit, jarak_km=None):
 
 
 def format_kkal(nilai):
+    """Mengubah nilai angka menjadi teks dengan satu angka desimal dan satuan kkal."""
     return f"{nilai:,.1f} kkal"
 
 
