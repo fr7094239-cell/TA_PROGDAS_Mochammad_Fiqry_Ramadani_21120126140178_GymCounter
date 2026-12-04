@@ -37,11 +37,10 @@ class PencatatKalori:
         return terakhir
 
     def reset(self):
-        """Menghapus file riwayat dan membersihkan riwayat serta Stack Undo."""
-        if os.path.exists(FILE_DATA):
-            os.remove(FILE_DATA)
+        """Mengosongkan riwayat di memori dan memperbarui JSON menjadi []."""
         self.riwayat.clear()
         self.stack_undo.clear()
+        self.simpan()
 
     def total_harian(self, tanggal):
         """Menghitung total kalori pada tanggal yang diberikan."""

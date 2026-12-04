@@ -72,3 +72,10 @@ Aplikasi mempertahankan kombinasi ungu dan putih sebagai tema utama:
 - White `#FFFFFF`: background card utama.
 - Dark Navy `#263047`: teks utama.
 - Soft Gold `#F5C451`: aksen pencapaian target.
+
+## Penyimpanan Riwayat JSON
+
+- Setiap penambahan aktivitas memperbarui `riwayat_kalori.json` secara otomatis.
+- Fitur **Undo** menghapus aktivitas terakhir dari riwayat dan langsung menyimpan hasilnya ke JSON.
+- Tombol **Reset Riwayat** mengosongkan daftar di memori dan memperbarui JSON menjadi `[]`; file JSON tidak dihapus otomatis.
+- Riwayat tetap tersimpan dan dimuat kembali saat aplikasi dibuka, kecuali JSON dihapus atau isinya rusak.
