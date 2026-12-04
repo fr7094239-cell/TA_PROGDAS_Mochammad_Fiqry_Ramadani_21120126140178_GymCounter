@@ -488,11 +488,10 @@ class AplikasiKalori(tk.Tk):
         frm_aksi.pack(fill="x", pady=(8, 0))
         TombolModern(frm_aksi, "↩ Undo", self.aksi_undo,
                      warna=FIELD, hover=GARIS, fg=ABU).pack(side="left", padx=(0, 6))
-        TombolModern(frm_aksi, "Reset Riwayat", self.aksi_reset,
-                     warna="#FEE2E2", hover="#FECACA",
-                     fg="#991B1B").pack(side="left", padx=6)
         TombolModern(frm_aksi, "Rekap Harian", self.aksi_rekap,
                      warna=FIELD, hover=GARIS, fg=TEKS).pack(side="left", padx=6)
+        TombolModern(frm_aksi, "Reset Riwayat", self.aksi_reset,
+                     warna=FIELD, hover=GARIS, fg=NAVY).pack(side="left", padx=6)
 
         # kartu antrian
         kartu2, isi2 = buat_kartu(body, "⏳  Antrian Rencana (FIFO)")
@@ -572,7 +571,7 @@ class AplikasiKalori(tk.Tk):
         gerak()
 
     def _gambar_chart(self):
-        # Canvas menggambar total kalori per hari; hijau menandai target tercapai.
+        # Canvas menggambar total kalori per hari; gold menandai target tercapai.
         c = self.cv_chart
         c.delete("all")
         w, h = c.winfo_width(), c.winfo_height()
@@ -865,40 +864,6 @@ class AplikasiKalori(tk.Tk):
             keterangan = setara_makanan(kalori)
         self.var_setara.set("✔ Tercatat • " + keterangan)
 
-    def aksi_undo(self):
-        terakhir = self.pencatat.undo()
-        if terakhir is None:
-            self.var_setara.set("Tidak ada catatan yang bisa di-undo")
-            messagebox.showinfo("Undo", "Tidak ada catatan yang bisa di-undo.")
-            return
-        self._isi_tabel()
-        self._update_total()
-        self._hentikan_animasi_hasil()
-        self.var_hasil.set("-")
-        self.var_setara.set(f"Dibatalkan: {terakhir.nama} ({terakhir.kalori:.1f} kkal)")
-
-    def aksi_reset(self):
-        if not self.pencatat.riwayat:
-            self.var_setara.set("Riwayat latihan sudah kosong")
-            messagebox.showinfo("Reset Riwayat", "Riwayat latihan sudah kosong.")
-            return
-        if not messagebox.askyesno(
-                "Reset semua riwayat?",
-                "Semua catatan latihan dan progres akan dihapus permanen. Lanjutkan?"):
-            return
-        try:
-            self.pencatat.reset()
-        except OSError as err:
-            messagebox.showerror(
-                "Reset gagal",
-                f"Riwayat tidak dapat dihapus.\n\nDetail: {err}")
-            return
-        self._isi_tabel()
-        self._update_total()
-        self._hentikan_animasi_hasil()
-        self.var_hasil.set("-")
-        self.var_setara.set("Riwayat latihan berhasil direset")
-
     def aksi_enqueue(self):
         # Validasi dan simpan rencana latihan tanpa mencatatnya dahulu.
         try:
@@ -933,7 +898,7 @@ class AplikasiKalori(tk.Tk):
         self._isi_antrian()
 
     def aksi_dequeue(self):
-        # Ambil rencana terdepan, hitung dengan berat saat ini, lalu catat.
+        """Kerjakan rencana paling awal dari antrian FIFO."""
         if self.antrian.is_empty():
             messagebox.showinfo("Antrian", "Antrian rencana masih kosong.")
             return
@@ -946,18 +911,31 @@ class AplikasiKalori(tk.Tk):
          jarak_km) = self.antrian.dequeue()
         olahraga = OlahragaIntensitas(nama, DAFTAR_MET[nama], level)
         kalori = self._catat(
-            olahraga, berat, durasi, kelompok, beban, set_count, repetisi, jarak_km)
+            olahraga, berat, durasi, kelompok, beban,
+            set_count, repetisi, jarak_km)
         self._isi_antrian()
         self._animasi_hasil(kalori)
-        if nama == "Jalan Kaki":
-            kecepatan = KECEPATAN_JALAN_KAKI[level]
-            detail_jarak = f" • {kecepatan:.1f} km/jam"
-        elif nama in OLAHRAGA_KALORI_DARI_JARAK and jarak_km is not None:
+        if nama in OLAHRAGA_KALORI_DARI_JARAK and jarak_km is not None:
             kecepatan = jarak_km / (durasi / 60)
             detail_jarak = f" • {format_jarak(jarak_km)} • {kecepatan:.1f} km/jam"
+        elif nama == "Jalan Kaki":
+            kecepatan = KECEPATAN_JALAN_KAKI[level]
+            detail_jarak = f" • {kecepatan:.1f} km/jam"
         else:
             detail_jarak = ""
         self.var_setara.set(f"✔ Rencana dikerjakan: {nama}{detail_jarak}")
+
+    def aksi_undo(self):
+        terakhir = self.pencatat.undo()
+        if terakhir is None:
+            self.var_setara.set("Tidak ada catatan yang bisa di-undo")
+            messagebox.showinfo("Undo", "Tidak ada catatan yang bisa di-undo.")
+            return
+        self._isi_tabel()
+        self._update_total()
+        self._hentikan_animasi_hasil()
+        self.var_hasil.set("-")
+        self.var_setara.set(f"Dibatalkan: {terakhir.nama} ({terakhir.kalori:.1f} kkal)")
 
     def aksi_rekap(self):
         rekap = self.pencatat.ringkasan_per_hari()
@@ -968,6 +946,28 @@ class AplikasiKalori(tk.Tk):
         for tgl in sorted(rekap, reverse=True):
             baris.append(f"{tgl}  :  {format_kkal(rekap[tgl])}")
         messagebox.showinfo("Rekap Kalori Harian", "\n".join(baris))
+
+    def aksi_reset(self):
+        if not self.pencatat.riwayat:
+            self.var_setara.set("Riwayat latihan sudah kosong")
+            messagebox.showinfo("Reset Riwayat", "Riwayat latihan sudah kosong.")
+            return
+        if not messagebox.askyesno(
+                "Reset semua riwayat?",
+                "Semua catatan latihan dan progres akan dihapus permanen. Lanjutkan?"):
+            return
+        try:
+            self.pencatat.reset()
+        except OSError as err:
+            messagebox.showerror(
+                "Reset gagal",
+                f"Riwayat tidak dapat dihapus.\n\nDetail: {err}")
+            return
+        self._isi_tabel()
+        self._update_total()
+        self._hentikan_animasi_hasil()
+        self.var_hasil.set("-")
+        self.var_setara.set("Riwayat latihan berhasil direset")
 
     def _animasi_logo_api(self):
         """Merender logo api HD dengan antialiasing dan efek cahaya."""
@@ -994,32 +994,32 @@ class AplikasiKalori(tk.Tk):
             (18, 23), (21 + sway * 0.5, 13), (27, 22),
             (31, 7), (39, 21), (47, 31), (49 + sway * 0.4, 43),
             (45, 57), (36 + sway, 65),
-        ]), fill=(255, 74, 24, 255))
+        ]), fill=(84, 33, 168, 255))
 
         # Lapisan oranye memiliki lekukan dan tinggi yang berubah.
         draw.polygon(points([
             (18 + sway, 60), (12, 51), (13, 39), (20, 31),
             (24 + sway * 0.3, 36), (29, 22), (35, 31),
             (42, 39), (43 + sway * 0.3, 51), (36, 60),
-        ]), fill=(255, 139, 21, 255))
+        ]), fill=(135, 59, 235, 255))
 
         # Lapisan kuning dan inti panas.
         draw.polygon(points([
             (20, 58), (16, 49), (20 + sway * 0.2, 39),
             (27, 31), (31 + sway * 0.2, 40),
             (38, 46), (35, 56), (28, 61),
-        ]), fill=(255, 203, 53, 255))
+        ]), fill=(245, 196, 81, 255))
 
         draw.polygon(points([
             (24, 56), (21, 50), (24, 43),
             (28, 38), (32, 45), (32, 53), (28, 57),
-        ]), fill=(255, 246, 166, 255))
+        ]), fill=(237, 229, 252, 255))
 
         # Glow lembut di balik api.
         glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         glow_draw = ImageDraw.Draw(glow)
         glow_draw.ellipse((int(12 * scale), int(18 * scale), int(60 * scale), int(68 * scale)),
-                          fill=(255, 120, 25, 64))
+                          fill=(135, 59, 235, 64))
         glow = glow.filter(ImageFilter.GaussianBlur(7 * scale))
 
         glow.alpha_composite(flame)

@@ -52,3 +52,14 @@ Aplikasi **KaloriKU** adalah aplikasi penghitung dan pencatat pembakaran kalori 
 - `kalori_tracker/widgets.py`: Menyediakan komponen GUI yang dapat digunakan kembali.
 - `kalori_tracker/ui.py`: Mengatur tampilan dan interaksi pengguna.
 - `riwayat_kalori.json`: Menyimpan riwayat aktivitas secara permanen.
+
+## Identitas Warna KaloriKU
+
+Aplikasi mempertahankan kombinasi ungu dan putih sebagai tema utama:
+
+- Deep Purple `#5421A8`: header dan elemen utama.
+- Electric Purple `#873BEB`: tombol utama dan indikator aktif.
+- Lavender `#EDE5FC`: background pendukung dan card sekunder.
+- White `#FFFFFF`: background card utama.
+- Dark Navy `#263047`: teks utama.
+- Soft Gold `#F5C451`: aksen pencapaian target.

@@ -60,22 +60,23 @@ NAMA_HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
 NAMA_HARI_PENUH = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 # Palet warna bersama agar seluruh komponen UI tetap konsisten.
-BG = "#F5F3FF"
-HEADER = "#4C1D95"
+BG = "#EDE5FC"
+HEADER = "#5421A8"
 KARTU = "#FFFFFF"
-FIELD = "#F3EFFE"
-GARIS = "#E4DDFB"
-TEKS = "#1F1637"
-ABU = "#6B5B95"
-NAVY = "#4C1D95"
-AKSEN = "#7C3AED"
-AKSEN_GELAP = "#6D28D9"
-KALORI = "#6D28D9"
-ESTIMASI = "#EDE7FF"
-HIJAU = "#10B981"
-LAVENDER = "#A78BFA"
-UNGU_TUA = "#5B21B6"
-BIRU_MUDA = "#C4B5FD"
+FIELD = "#EDE5FC"
+GARIS = "#D8C9F5"
+TEKS = "#263047"
+ABU = "#6D7388"
+NAVY = "#263047"
+AKSEN = "#873BEB"
+AKSEN_GELAP = "#5421A8"
+KALORI = "#873BEB"
+ESTIMASI = "#EDE5FC"
+HIJAU = "#F5C451"
+LAVENDER = "#EDE5FC"
+UNGU_TUA = "#5421A8"
+BIRU_MUDA = "#EDE5FC"
+GOLD = "#F5C451"
 WARNA_INTENSITAS = {
     "Ringan": LAVENDER,
     "Sedang": AKSEN,
