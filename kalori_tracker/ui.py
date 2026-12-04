@@ -86,6 +86,8 @@ class AplikasiKalori(tk.Tk):
         self._hasil_animasi_id = None
         self._logo_animasi_id = None
         self._logo_image_tk = None
+        self._scroll_animasi_id = None
+        self._scroll_target_y = 0
         self._scroll_sisa_delta = 0.0
 
         self._atur_style()
@@ -195,6 +197,13 @@ class AplikasiKalori(tk.Tk):
     def _atur_lebar_body(self, event):
         self.cv_body.itemconfigure(self._body_window, width=event.width)
 
+    def _scrollbar_body(self, *args):
+        if self._scroll_animasi_id is not None:
+            self.after_cancel(self._scroll_animasi_id)
+            self._scroll_animasi_id = None
+        self._scroll_sisa_delta = 0.0
+        self.cv_body.yview(*args)
+
     def _scroll_body(self, event):
         x, y = self.winfo_pointerxy()
         canvas_x = self.cv_body.winfo_rootx()
@@ -218,8 +227,41 @@ class AplikasiKalori(tk.Tk):
         if not jarak:
             return "break"
 
-        self.cv_body.yview_scroll(int(jarak), "units")
+        batas = self.cv_body.bbox("all")
+        if batas is None:
+            return "break"
+        tinggi_area = batas[3] - batas[1]
+        posisi_maks = max(0, tinggi_area - self.cv_body.winfo_height())
+        if self._scroll_animasi_id is None:
+            self._scroll_target_y = round(
+                self.cv_body.yview()[0] * tinggi_area)
+        self._scroll_target_y = min(
+            posisi_maks, max(0, self._scroll_target_y + int(jarak)))
+        if self._scroll_animasi_id is None:
+            self._scroll_animasi_id = self.after(8, self._gerakkan_scroll)
         return "break"
+
+    def _gerakkan_scroll(self):
+        batas = self.cv_body.bbox("all")
+        if batas is None:
+            self._scroll_animasi_id = None
+            return
+        tinggi_area = batas[3] - batas[1]
+        if tinggi_area <= 0:
+            self._scroll_animasi_id = None
+            return
+
+        posisi_maks = max(0, tinggi_area - self.cv_body.winfo_height())
+        self._scroll_target_y = min(posisi_maks, max(0, self._scroll_target_y))
+        posisi = round(self.cv_body.yview()[0] * tinggi_area)
+        sisa = self._scroll_target_y - posisi
+        if sisa == 0:
+            self._scroll_animasi_id = None
+            return
+
+        langkah = min(abs(sisa), 6)
+        self.cv_body.yview_scroll(langkah if sisa > 0 else -langkah, "units")
+        self._scroll_animasi_id = self.after(8, self._gerakkan_scroll)
 
     # -------------------------------------------------------- kartu input
     def _kartu_input(self, parent):
