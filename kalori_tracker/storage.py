@@ -18,7 +18,7 @@ class PencatatKalori:
 
     def __init__(self):
         self.riwayat = []            # array/list berisi objek Aktivitas
-        self.stack_undo = Stack()    # menyimpan catatan yang baru ditambah
+        self.stack_undo = Stack()    # menyimpan catatan yang bisa di-undo
         self.muat()
 
     def tambah(self, aktivitas):
@@ -68,7 +68,7 @@ class PencatatKalori:
             pass
 
     def muat(self):
-        """Memuat aktivitas dari file JSON jika file tersedia dan dapat dibaca."""
+        """Memuat aktivitas dan menyiapkan Stack Undo dari file JSON."""
         self.stack_undo.clear()
         if not os.path.exists(FILE_DATA):
             return
