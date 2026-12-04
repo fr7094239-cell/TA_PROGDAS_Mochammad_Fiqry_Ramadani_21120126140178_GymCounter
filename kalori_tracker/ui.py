@@ -129,24 +129,32 @@ class AplikasiKalori(tk.Tk):
 
     # ----------------------------------------------------------- header
     def _buat_header(self):
-        header = tk.Frame(self, bg=HEADER, padx=24, pady=17)
+        header = tk.Frame(self, bg=HEADER, padx=28, pady=16)
         header.pack(fill="x")
 
         kiri = tk.Frame(header, bg=HEADER)
-        kiri.pack(side="left")
+        kiri.pack(side="left", fill="x", expand=True)
         logo_row = tk.Frame(kiri, bg=HEADER)
         logo_row.pack(anchor="w")
 
         self.cv_logo_api = tk.Canvas(
             logo_row, width=72, height=72, bg=HEADER,
             highlightthickness=0, borderwidth=0)
-        self.cv_logo_api.pack(side="left", padx=(0, 8))
+        self.cv_logo_api.pack(side="left", padx=(0, 12))
 
-        tk.Label(logo_row, text="KALORIKU", bg=HEADER, fg="white",
-                 font=(FONT, 19, "bold")).pack(side="left")
+        teks_logo = tk.Frame(logo_row, bg=HEADER)
+        teks_logo.pack(side="left", anchor="center")
+        tk.Label(teks_logo, text="KALORIKU", bg=HEADER, fg="white",
+                 font=(FONT, 22, "bold")).pack(anchor="w")
+        tk.Label(teks_logo, text="Gerak Hari Ini, Lebih Dekat ke Target",
+                 bg=HEADER, fg=BIRU_MUDA,
+                 font=(FONT, 9, "bold")).pack(anchor="w", pady=(3, 0))
 
-        tk.Label(kiri, text="GERAK HARI INI, LEBIH DEKAT KE TARGET",
-                 bg=HEADER, fg=BIRU_MUDA, font=(FONT, 9, "bold")).pack(anchor="w", pady=(3, 0))
+        self.lbl_header_badge = tk.Label(
+            header, text="FITNESS TRACKER  •  HARIAN",
+            bg=AKSEN, fg="white", padx=14, pady=8,
+            font=(FONT, 8, "bold"))
+        self.lbl_header_badge.pack(side="right", ipadx=2)
 
         self._logo_frame = 0
         self._animasi_logo_api()
@@ -381,33 +389,40 @@ class AplikasiKalori(tk.Tk):
 
         baris = tk.Frame(isi, bg=KARTU)
         baris.pack(fill="x")
-        self.lbl_total = tk.Label(baris, text="0 kkal", bg=KARTU, fg=TEKS,
-                                  font=(FONT, 28, "bold"))
-        self.lbl_total.pack(side="left")
 
-        self.cv_goal = tk.Canvas(
-            baris, width=92, height=92, bg=KARTU, highlightthickness=0)
-        self.cv_goal.pack(side="right", padx=(8, 0))
-        self.cv_goal.bind("<Configure>", lambda e: self._gambar_goal())
+        ringkas = tk.Frame(baris, bg=KARTU)
+        ringkas.pack(side="left", fill="x", expand=True)
+        tk.Label(ringkas, text="TOTAL HARI INI", bg=KARTU, fg=ABU,
+                 font=(FONT, 9, "bold")).pack(anchor="w")
+        self.lbl_total = tk.Label(ringkas, text="0 kkal", bg=KARTU, fg=TEKS,
+                                  font=(FONT, 30, "bold"))
+        self.lbl_total.pack(anchor="w", pady=(2, 4))
 
-        frm_target = tk.Frame(baris, bg=KARTU)
-        frm_target.pack(side="right")
-        buat_label_kecil(frm_target, "TARGET (KKAL)").pack(anchor="e")
-        ent = buat_entry(frm_target, self.var_target, lebar=8)
+        target_box = tk.Frame(ringkas, bg=ESTIMASI, padx=10, pady=6)
+        target_box.pack(anchor="w", pady=(2, 0))
+        tk.Label(target_box, text="TARGET", bg=ESTIMASI, fg=ABU,
+                 font=(FONT, 8, "bold")).grid(row=0, column=0, sticky="w")
+        ent = buat_entry(target_box, self.var_target, lebar=8)
+        ent.grid(row=1, column=0, sticky="w", ipady=4)
         perintah_validasi = (self.register(self._validasi_target_entry), "%P")
         ent.configure(validate="key", validatecommand=perintah_validasi)
-        ent.pack(ipady=3)
         ent.bind("<KeyRelease>", lambda e: self._update_total())
 
-        self.cv_progress = tk.Canvas(isi, height=14, bg=KARTU, highlightthickness=0)
-        self.cv_progress.pack(fill="x", pady=(10, 6))
+        self.cv_goal = tk.Canvas(
+            baris, width=108, height=108, bg=KARTU, highlightthickness=0)
+        self.cv_goal.pack(side="right", padx=(12, 0))
+        self.cv_goal.bind("<Configure>", lambda e: self._gambar_goal())
+
+        self.cv_progress = tk.Canvas(isi, height=16, bg=KARTU, highlightthickness=0)
+        self.cv_progress.pack(fill="x", pady=(12, 6))
         self.cv_progress.bind("<Configure>", lambda e: self._gambar_progress())
 
-        self.lbl_status = tk.Label(isi, text="", bg=KARTU, font=(FONT, 10, "bold"))
-        self.lbl_status.pack(anchor="w")
+        self.lbl_status = tk.Label(isi, text="", bg=KARTU,
+                                   font=(FONT, 10, "bold"))
+        self.lbl_status.pack(anchor="w", pady=(2, 0))
         self.lbl_misi = tk.Label(
             isi, text="", bg=ESTIMASI, fg=TEKS, font=(FONT, 9, "bold"),
-            padx=10, pady=7, anchor="w")
+            padx=12, pady=9, anchor="w")
         self.lbl_misi.pack(fill="x", pady=(8, 0))
 
     def _validasi_target_entry(self, nilai):
@@ -436,29 +451,31 @@ class AplikasiKalori(tk.Tk):
         kartu.pack(fill="both", expand=True, pady=(12, 0))
 
         ringkasan = tk.Frame(isi, bg=KARTU)
-        ringkasan.pack(fill="x", pady=(0, 8))
+        ringkasan.pack(fill="x", pady=(0, 10))
         ringkasan.columnconfigure(0, weight=1)
         ringkasan.columnconfigure(1, weight=1)
 
-        kartu_kalori = tk.Frame(ringkasan, bg=ESTIMASI, padx=10, pady=7)
-        kartu_kalori.grid(row=0, column=0, sticky="we", padx=(0, 4))
-        tk.Label(kartu_kalori, text="TOTAL KALORI", bg=ESTIMASI, fg=ABU,
+        kartu_kalori = tk.Frame(ringkasan, bg=ESTIMASI, padx=12, pady=9,
+                                highlightthickness=1, highlightbackground=GARIS)
+        kartu_kalori.grid(row=0, column=0, sticky="we", padx=(0, 5))
+        tk.Label(kartu_kalori, text="TOTAL 7 HARI", bg=ESTIMASI, fg=ABU,
                  font=(FONT, 8, "bold")).pack(anchor="w")
         self.lbl_week_calories = tk.Label(
             kartu_kalori, text="0 kkal", bg=ESTIMASI, fg=KALORI,
-            font=(FONT, 13, "bold"))
-        self.lbl_week_calories.pack(anchor="w")
+            font=(FONT, 14, "bold"))
+        self.lbl_week_calories.pack(anchor="w", pady=(2, 0))
 
-        kartu_latihan = tk.Frame(ringkasan, bg=FIELD, padx=10, pady=7)
-        kartu_latihan.grid(row=0, column=1, sticky="we", padx=(4, 0))
-        tk.Label(kartu_latihan, text="SESI LATIHAN", bg=FIELD, fg=ABU,
+        kartu_latihan = tk.Frame(ringkasan, bg=FIELD, padx=12, pady=9,
+                                 highlightthickness=1, highlightbackground=GARIS)
+        kartu_latihan.grid(row=0, column=1, sticky="we", padx=(5, 0))
+        tk.Label(kartu_latihan, text="AKTIVITAS 7 HARI", bg=FIELD, fg=ABU,
                  font=(FONT, 8, "bold")).pack(anchor="w")
         self.lbl_week_sessions = tk.Label(
             kartu_latihan, text="0 sesi", bg=FIELD, fg=TEKS,
-            font=(FONT, 13, "bold"))
-        self.lbl_week_sessions.pack(anchor="w")
+            font=(FONT, 13, "bold"), wraplength=180, justify="left")
+        self.lbl_week_sessions.pack(anchor="w", pady=(2, 0))
 
-        self.cv_chart = tk.Canvas(isi, height=145, bg=KARTU, highlightthickness=0)
+        self.cv_chart = tk.Canvas(isi, height=190, bg=KARTU, highlightthickness=0)
         self.cv_chart.pack(fill="both", expand=True)
         self.cv_chart.bind("<Configure>", lambda e: self._gambar_chart())
 
@@ -597,10 +614,12 @@ class AplikasiKalori(tk.Tk):
             target = 0
         maks = max(max(nilai), target, 1)
 
-        atas, bawah = 20, 40
+        atas, bawah = 20, 60
         tinggi = h - atas - bawah
         lebar_slot = w / len(hari)
         lebar_bar = lebar_slot * 0.48
+        c.create_line(8, atas + tinggi, w - 8, atas + tinggi,
+                      fill=GARIS, width=1)
 
         # garis target (putus-putus)
         if target > 0:

@@ -42,6 +42,15 @@ Aplikasi **KaloriKU** adalah aplikasi penghitung dan pencatat pembakaran kalori 
 - Membuat form input, total harian, progress target, grafik tujuh hari, tabel riwayat, daftar antrian, dan tombol aplikasi menggunakan Tkinter.
 - Area aplikasi mengikuti roda mouse dengan animasi singkat dalam langkah piksel utuh agar gerak tetap halus dan teks tidak berbayang; tabel riwayat dan daftar antrian tetap menggunakan scroll masing-masing.
 
+## Redesign Tampilan GUI
+
+- Header modern dengan ikon api, nama KALORIKU, tagline, dan badge tracker harian.
+- Card input latihan, total kalori, statistik mingguan, riwayat, dan antrian menggunakan layout konsisten.
+- Tombol durasi cepat, tombol aksi, dan pilihan intensitas dibuat lebih seragam dengan efek hover.
+- Dashboard menampilkan angka total besar, circular progress, target, progress bar, dan pesan misi.
+- Grafik tujuh hari menggunakan batang ungu dengan ruang serta label yang tidak terpotong.
+- Perubahan difokuskan pada widgets, layout, spacing, dan visual Tkinter; algoritma, validasi, callback, serta fitur lama tetap dipertahankan.
+
 ## Struktur File Utama
 
 - `kalori_app.py`: Menjalankan aplikasi.
