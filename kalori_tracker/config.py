@@ -33,6 +33,8 @@ DAFTAR_MET = {
 # dict: tingkat intensitas -> faktor pengali
 DAFTAR_INTENSITAS = {"Ringan": 0.8, "Sedang": 1.0, "Berat": 1.2}
 KECEPATAN_JALAN_KAKI = {"Ringan": 3.0, "Sedang": 4.5, "Berat": 6.0}
+# Batas kecepatan lari manusia untuk menjaga jarak tetap realistis (km/jam).
+KECEPATAN_MAKSIMAL_MANUSIA_KMH = 44.72
 DESKRIPSI_INTENSITAS = {
     "Ringan": "Ringan: napas sedikit meningkat, masih bisa bicara dengan nyaman.",
     "Sedang": "Sedang: napas mulai meningkat, masih bisa bicara kalimat pendek.",

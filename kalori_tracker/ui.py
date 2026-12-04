@@ -15,7 +15,8 @@ from .calculations import (
     validasi_detail_beban,
     validasi_input,
     validasi_jarak,
-)
+    validasi_target,)
+
 from .config import (
     ABU,
     AKSEN,
@@ -393,6 +394,8 @@ class AplikasiKalori(tk.Tk):
         frm_target.pack(side="right")
         buat_label_kecil(frm_target, "TARGET (KKAL)").pack(anchor="e")
         ent = buat_entry(frm_target, self.var_target, lebar=8)
+        perintah_validasi = (self.register(self._validasi_target_entry), "%P")
+        ent.configure(validate="key", validatecommand=perintah_validasi)
         ent.pack(ipady=3)
         ent.bind("<KeyRelease>", lambda e: self._update_total())
 
@@ -406,6 +409,22 @@ class AplikasiKalori(tk.Tk):
             isi, text="", bg=ESTIMASI, fg=TEKS, font=(FONT, 9, "bold"),
             padx=10, pady=7, anchor="w")
         self.lbl_misi.pack(fill="x", pady=(8, 0))
+
+    def _validasi_target_entry(self, nilai):
+        if not nilai:
+            return True
+        if (nilai.count(".") + nilai.count(",") > 1
+                or any(karakter not in "0123456789.," for karakter in nilai)):
+            return False
+
+        nilai_normal = nilai.replace(",", ".").rstrip(".") or "0"
+        try:
+            if float(nilai_normal) == 0:
+                return True
+            validasi_target(nilai_normal)
+        except ValueError:
+            return False
+        return True
 
     def _set_durasi_cepat(self, menit):
         self.var_durasi.set(str(menit))
@@ -711,7 +730,9 @@ class AplikasiKalori(tk.Tk):
         if nama in OLAHRAGA_BERJARAK:
             try:
                 jarak_km = validasi_jarak(
-                    self.var_jarak.get(), self.var_satuan_jarak.get())
+                    self.var_jarak.get(),
+                    self.var_satuan_jarak.get(),
+                    durasi)
             except ValueError as err:
                 messagebox.showwarning("Jarak tidak valid", str(err))
                 return None
@@ -901,7 +922,9 @@ class AplikasiKalori(tk.Tk):
         if nama in OLAHRAGA_BERJARAK:
             try:
                 jarak_km = validasi_jarak(
-                    self.var_jarak.get(), self.var_satuan_jarak.get())
+                    self.var_jarak.get(),
+                    self.var_satuan_jarak.get(),
+                    durasi)
             except ValueError as err:
                 messagebox.showwarning("Jarak tidak valid", str(err))
                 return
