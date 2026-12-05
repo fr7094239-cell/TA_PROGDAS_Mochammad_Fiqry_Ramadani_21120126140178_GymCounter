@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .venv/
 riwayat_kalori.json
+arsip_riwayat_kalori.json
