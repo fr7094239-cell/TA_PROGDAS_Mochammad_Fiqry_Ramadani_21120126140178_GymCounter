@@ -53,18 +53,16 @@ def validasi_jarak(jarak_str, satuan, durasi_menit=None):
         raise ValueError("Jarak harus diisi dengan angka yang valid.")
     if not math.isfinite(jarak) or jarak <= 0:
         raise ValueError("Jarak harus lebih besar dari 0.")
-
     if satuan == "m":
         jarak /= 1000
-    elif satuan == "km":
-        pass
-    else:
+    elif satuan != "km":
         raise ValueError("Satuan jarak harus km atau m.")
 
     if durasi_menit is not None:
-        if not math.isfinite(float(durasi_menit)) or float(durasi_menit) <= 0:
+        durasi_menit = float(durasi_menit)
+        if not math.isfinite(durasi_menit) or durasi_menit <= 0:
             raise ValueError("Durasi harus lebih besar dari 0.")
-        jarak_maksimal = KECEPATAN_MAKSIMAL_MANUSIA_KMH * (float(durasi_menit) / 60)
+        jarak_maksimal = KECEPATAN_MAKSIMAL_MANUSIA_KMH * (durasi_menit / 60)
     else:
         jarak_maksimal = KECEPATAN_MAKSIMAL_MANUSIA_KMH
 
