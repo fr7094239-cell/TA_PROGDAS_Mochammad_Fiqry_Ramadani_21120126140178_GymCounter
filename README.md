@@ -57,10 +57,11 @@ Aplikasi **KaloriKU** adalah aplikasi penghitung dan pencatat pembakaran kalori 
 - `kalori_tracker/config.py`: Menyimpan konfigurasi dan data tetap.
 - `kalori_tracker/calculations.py`: Memvalidasi input dan menghitung kalori.
 - `kalori_tracker/models.py`: Berisi class olahraga, aktivitas, Stack, dan Queue.
-- `kalori_tracker/storage.py`: Mengelola riwayat dan penyimpanan JSON.
+- `kalori_tracker/storage.py`: Mengelola riwayat aktif, arsip, dan penyimpanan JSON.
 - `kalori_tracker/widgets.py`: Menyediakan komponen GUI yang dapat digunakan kembali.
 - `kalori_tracker/ui.py`: Mengatur tampilan dan interaksi pengguna.
 - `riwayat_kalori.json`: Menyimpan riwayat aktivitas secara permanen.
+- `arsip_riwayat_kalori.json`: Menyimpan catatan yang di-Undo atau dihapus lewat Reset.
 
 ## Identitas Warna KaloriKU
 
@@ -76,7 +77,8 @@ Aplikasi mempertahankan kombinasi ungu dan putih sebagai tema utama:
 ## Penyimpanan Riwayat JSON
 
 - File `riwayat_kalori.json` dibuat otomatis saat aplikasi dibuka jika belum ada; setiap penambahan aktivitas memperbaruinya.
-- Fitur **Undo** menghapus aktivitas terakhir dari riwayat dan langsung menyimpan hasilnya ke JSON.
-- Tombol **Reset Riwayat** mengosongkan daftar di memori dan memperbarui JSON menjadi `[]`; file JSON tidak dihapus otomatis.
+- Fitur **Undo** memindahkan aktivitas terakhir dari riwayat aktif ke `arsip_riwayat_kalori.json`.
+- Tombol **Reset Riwayat** memindahkan semua aktivitas aktif ke arsip, lalu mengosongkan `riwayat_kalori.json` menjadi `[]`.
+- Catatan arsip menyimpan waktu penghapusan dan jenis tindakan (`undo` atau `reset`) agar riwayat lama tetap dapat dilihat.
 - Penulisan JSON dilakukan melalui file sementara agar kegagalan simpan tidak merusak data lama; aplikasi menampilkan detail jika penyimpanan gagal.
-- Riwayat tetap tersimpan dan dimuat kembali saat aplikasi dibuka, kecuali JSON dihapus atau isinya rusak.
+- Riwayat aktif tetap tersimpan dan dimuat kembali saat aplikasi dibuka; catatan yang diarsipkan tidak masuk ke total atau tabel aktif.

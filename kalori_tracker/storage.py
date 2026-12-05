@@ -3,8 +3,9 @@
 import json
 import os
 import tempfile
+from datetime import datetime
 
-from .config import FILE_DATA
+from .config import FILE_ARCHIVE, FILE_DATA
 from .models import Aktivitas, Stack
 
 
@@ -19,6 +20,7 @@ class PencatatKalori:
 
     def __init__(self):
         self.riwayat = []            # array/list berisi objek Aktivitas
+        self.arsip = []
         self.stack_undo = Stack()    # menyimpan catatan yang bisa di-undo
         self.muat()
 
@@ -34,30 +36,51 @@ class PencatatKalori:
             raise
 
     def undo(self):
-        """Menghapus aktivitas terakhir dari riwayat dan menyimpan perubahan."""
+        """Mengarsipkan aktivitas terakhir, lalu menghapusnya dari riwayat aktif."""
         terakhir = self.stack_undo.pop()
         if terakhir is None:
             return None
         self.riwayat.remove(terakhir)
         try:
             self.simpan()
+            arsip_baru = self.arsip + [self._buat_entri_arsip("undo", terakhir)]
+            self._simpan_json(FILE_ARCHIVE, arsip_baru)
+            self.arsip = arsip_baru
         except OSError:
             self.riwayat.append(terakhir)
             self.stack_undo.push(terakhir)
+            try:
+                self.simpan()
+            except OSError as rollback_error:
+                raise OSError(
+                    "Penyimpanan undo gagal dan riwayat aktif tidak dapat "
+                    f"dipulihkan: {rollback_error}")
             raise
         return terakhir
 
     def reset(self):
-        """Mengosongkan riwayat di memori dan memperbarui JSON menjadi []."""
+        """Mengarsipkan seluruh riwayat, lalu mengosongkan riwayat aktif."""
         riwayat_sebelumnya = self.riwayat.copy()
         self.riwayat.clear()
         self.stack_undo.clear()
         try:
             self.simpan()
+            arsip_baru = self.arsip + [
+                self._buat_entri_arsip("reset", aktivitas)
+                for aktivitas in riwayat_sebelumnya
+            ]
+            self._simpan_json(FILE_ARCHIVE, arsip_baru)
+            self.arsip = arsip_baru
         except OSError:
             self.riwayat.extend(riwayat_sebelumnya)
             for aktivitas in riwayat_sebelumnya:
                 self.stack_undo.push(aktivitas)
+            try:
+                self.simpan()
+            except OSError as rollback_error:
+                raise OSError(
+                    "Penyimpanan reset gagal dan riwayat aktif tidak dapat "
+                    f"dipulihkan: {rollback_error}")
             raise
 
     def total_harian(self, tanggal):
@@ -77,16 +100,29 @@ class PencatatKalori:
 
     def simpan(self):
         """Menyimpan daftar aktivitas ke file JSON."""
+        self._simpan_json(FILE_DATA, [a.to_dict() for a in self.riwayat])
+
+    @staticmethod
+    def _buat_entri_arsip(aksi, aktivitas):
+        return {
+            "dihapus_pada": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "aksi": aksi,
+            "aktivitas": aktivitas.to_dict(),
+        }
+
+    @staticmethod
+    def _simpan_json(lokasi, data):
+        """Menulis JSON secara atomik agar file lama tetap aman saat gagal."""
         # Tulis ke file sementara agar kegagalan tidak merusak JSON sebelumnya.
-        direktori = os.path.dirname(FILE_DATA)
+        direktori = os.path.dirname(lokasi)
         nama_sementara = None
         try:
             with tempfile.NamedTemporaryFile(
                     mode="w", encoding="utf-8", dir=direktori, delete=False,
                     suffix=".tmp") as f:
                 nama_sementara = f.name
-                json.dump([a.to_dict() for a in self.riwayat], f, indent=2)
-            os.replace(nama_sementara, FILE_DATA)
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            os.replace(nama_sementara, lokasi)
             nama_sementara = None
         finally:
             if nama_sementara is not None:
@@ -100,13 +136,21 @@ class PencatatKalori:
         self.stack_undo.clear()
         if not os.path.exists(FILE_DATA):
             self.simpan()
-            return
-        try:
-            # Bangun kembali objek aktivitas saat aplikasi dibuka.
-            with open(FILE_DATA, "r", encoding="utf-8") as f:
-                self.riwayat = [Aktivitas.from_dict(d) for d in json.load(f)]
-            for aktivitas in self.riwayat:
-                self.stack_undo.push(aktivitas)
-        except (OSError, ValueError, KeyError, TypeError):
-            self.riwayat = []
-            self.stack_undo.clear()
+        else:
+            try:
+                # Bangun kembali objek aktivitas saat aplikasi dibuka.
+                with open(FILE_DATA, "r", encoding="utf-8") as f:
+                    self.riwayat = [Aktivitas.from_dict(d) for d in json.load(f)]
+                for aktivitas in self.riwayat:
+                    self.stack_undo.push(aktivitas)
+            except (OSError, ValueError, KeyError, TypeError):
+                self.riwayat = []
+                self.stack_undo.clear()
+
+        if os.path.exists(FILE_ARCHIVE):
+            with open(FILE_ARCHIVE, "r", encoding="utf-8") as f:
+                self.arsip = json.load(f)
+            if not isinstance(self.arsip, list):
+                raise ValueError("Format arsip riwayat harus berupa daftar JSON.")
+        else:
+            self._simpan_json(FILE_ARCHIVE, [])

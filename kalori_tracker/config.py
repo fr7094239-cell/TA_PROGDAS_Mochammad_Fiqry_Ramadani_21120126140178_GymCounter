@@ -9,6 +9,10 @@ FILE_DATA = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "riwayat_kalori.json",
 )
+FILE_ARCHIVE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "arsip_riwayat_kalori.json",
+)
 # Nilai awal yang dipakai saat formulir pertama kali dibuka.
 TARGET_DEFAULT = 500          # int  : target kalori harian (kkal)
 BERAT_DEFAULT = 60.0          # float: berat badan default (kg)

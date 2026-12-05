@@ -973,7 +973,9 @@ class AplikasiKalori(tk.Tk):
         self._update_total()
         self._hentikan_animasi_hasil()
         self.var_hasil.set("-")
-        self.var_setara.set(f"Dibatalkan: {terakhir.nama} ({terakhir.kalori:.1f} kkal)")
+        self.var_setara.set(
+            f"Di-undo dan diarsipkan: {terakhir.nama} "
+            f"({terakhir.kalori:.1f} kkal)")
 
     def aksi_rekap(self):
         rekap = self.pencatat.ringkasan_per_hari()
@@ -992,7 +994,8 @@ class AplikasiKalori(tk.Tk):
             return
         if not messagebox.askyesno(
                 "Reset semua riwayat?",
-                "Semua catatan latihan dan progres akan dihapus permanen. Lanjutkan?"):
+                "Riwayat aktif akan dikosongkan dan catatan dipindahkan ke arsip. "
+                "Lanjutkan?"):
             return
         try:
             self.pencatat.reset()
@@ -1005,7 +1008,7 @@ class AplikasiKalori(tk.Tk):
         self._update_total()
         self._hentikan_animasi_hasil()
         self.var_hasil.set("-")
-        self.var_setara.set("Riwayat latihan berhasil direset")
+        self.var_setara.set("Riwayat direset; catatan tersimpan di arsip")
 
     def _animasi_logo_api(self):
         """Merender logo api HD dengan antialiasing dan efek cahaya."""
