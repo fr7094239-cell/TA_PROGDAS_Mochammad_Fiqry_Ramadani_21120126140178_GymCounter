@@ -869,7 +869,13 @@ class AplikasiKalori(tk.Tk):
         data = self._ambil_input()
         if data is None:
             return
-        kalori = self._catat(*data)
+        try:
+            kalori = self._catat(*data)
+        except OSError as err:
+            messagebox.showerror(
+                "Penyimpanan gagal",
+                f"Riwayat tidak dapat disimpan.\n\nDetail: {err}")
+            return
         self._animasi_hasil(kalori)
         olahraga, _berat, durasi = data[:3]
         jarak_km = data[-1]
@@ -927,11 +933,18 @@ class AplikasiKalori(tk.Tk):
             messagebox.showwarning("Input tidak valid", str(err))
             return
         (nama, level, durasi, kelompok, beban, set_count, repetisi,
-         jarak_km) = self.antrian.dequeue()
+         jarak_km) = self.antrian.items()[0]
         olahraga = OlahragaIntensitas(nama, DAFTAR_MET[nama], level)
-        kalori = self._catat(
-            olahraga, berat, durasi, kelompok, beban,
-            set_count, repetisi, jarak_km)
+        try:
+            kalori = self._catat(
+                olahraga, berat, durasi, kelompok, beban,
+                set_count, repetisi, jarak_km)
+        except OSError as err:
+            messagebox.showerror(
+                "Penyimpanan gagal",
+                f"Riwayat tidak dapat disimpan.\n\nDetail: {err}")
+            return
+        self.antrian.dequeue()
         self._isi_antrian()
         self._animasi_hasil(kalori)
         if nama in OLAHRAGA_KALORI_DARI_JARAK and jarak_km is not None:
@@ -945,7 +958,13 @@ class AplikasiKalori(tk.Tk):
         self.var_setara.set(f"✔ Rencana dikerjakan: {nama}{detail_jarak}")
 
     def aksi_undo(self):
-        terakhir = self.pencatat.undo()
+        try:
+            terakhir = self.pencatat.undo()
+        except OSError as err:
+            messagebox.showerror(
+                "Penyimpanan gagal",
+                f"Perubahan riwayat tidak dapat disimpan.\n\nDetail: {err}")
+            return
         if terakhir is None:
             self.var_setara.set("Tidak ada catatan yang bisa di-undo")
             messagebox.showinfo("Undo", "Tidak ada catatan yang bisa di-undo.")
@@ -980,7 +999,7 @@ class AplikasiKalori(tk.Tk):
         except OSError as err:
             messagebox.showerror(
                 "Reset gagal",
-                f"Riwayat tidak dapat dihapus.\n\nDetail: {err}")
+                f"Perubahan riwayat tidak dapat disimpan.\n\nDetail: {err}")
             return
         self._isi_tabel()
         self._update_total()

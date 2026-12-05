@@ -75,7 +75,8 @@ Aplikasi mempertahankan kombinasi ungu dan putih sebagai tema utama:
 
 ## Penyimpanan Riwayat JSON
 
-- Setiap penambahan aktivitas memperbarui `riwayat_kalori.json` secara otomatis.
+- File `riwayat_kalori.json` dibuat otomatis saat aplikasi dibuka jika belum ada; setiap penambahan aktivitas memperbaruinya.
 - Fitur **Undo** menghapus aktivitas terakhir dari riwayat dan langsung menyimpan hasilnya ke JSON.
 - Tombol **Reset Riwayat** mengosongkan daftar di memori dan memperbarui JSON menjadi `[]`; file JSON tidak dihapus otomatis.
+- Penulisan JSON dilakukan melalui file sementara agar kegagalan simpan tidak merusak data lama; aplikasi menampilkan detail jika penyimpanan gagal.
 - Riwayat tetap tersimpan dan dimuat kembali saat aplikasi dibuka, kecuali JSON dihapus atau isinya rusak.

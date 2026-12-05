@@ -2,6 +2,7 @@
 
 import json
 import os
+import tempfile
 
 from .config import FILE_DATA
 from .models import Aktivitas, Stack
@@ -25,7 +26,12 @@ class PencatatKalori:
         """Menambahkan aktivitas ke riwayat dan Stack Undo, lalu menyimpan data."""
         self.riwayat.append(aktivitas)
         self.stack_undo.push(aktivitas)
-        self.simpan()
+        try:
+            self.simpan()
+        except OSError:
+            self.riwayat.pop()
+            self.stack_undo.pop()
+            raise
 
     def undo(self):
         """Menghapus aktivitas terakhir dari riwayat dan menyimpan perubahan."""
@@ -33,14 +39,26 @@ class PencatatKalori:
         if terakhir is None:
             return None
         self.riwayat.remove(terakhir)
-        self.simpan()
+        try:
+            self.simpan()
+        except OSError:
+            self.riwayat.append(terakhir)
+            self.stack_undo.push(terakhir)
+            raise
         return terakhir
 
     def reset(self):
         """Mengosongkan riwayat di memori dan memperbarui JSON menjadi []."""
+        riwayat_sebelumnya = self.riwayat.copy()
         self.riwayat.clear()
         self.stack_undo.clear()
-        self.simpan()
+        try:
+            self.simpan()
+        except OSError:
+            self.riwayat.extend(riwayat_sebelumnya)
+            for aktivitas in riwayat_sebelumnya:
+                self.stack_undo.push(aktivitas)
+            raise
 
     def total_harian(self, tanggal):
         """Menghitung total kalori pada tanggal yang diberikan."""
@@ -59,17 +77,29 @@ class PencatatKalori:
 
     def simpan(self):
         """Menyimpan daftar aktivitas ke file JSON."""
+        # Tulis ke file sementara agar kegagalan tidak merusak JSON sebelumnya.
+        direktori = os.path.dirname(FILE_DATA)
+        nama_sementara = None
         try:
-            # Simpan seluruh catatan agar tetap tersedia setelah aplikasi ditutup.
-            with open(FILE_DATA, "w", encoding="utf-8") as f:
+            with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=direktori, delete=False,
+                    suffix=".tmp") as f:
+                nama_sementara = f.name
                 json.dump([a.to_dict() for a in self.riwayat], f, indent=2)
-        except OSError:
-            pass
+            os.replace(nama_sementara, FILE_DATA)
+            nama_sementara = None
+        finally:
+            if nama_sementara is not None:
+                try:
+                    os.remove(nama_sementara)
+                except FileNotFoundError:
+                    pass
 
     def muat(self):
         """Memuat aktivitas dan menyiapkan Stack Undo dari file JSON."""
         self.stack_undo.clear()
         if not os.path.exists(FILE_DATA):
+            self.simpan()
             return
         try:
             # Bangun kembali objek aktivitas saat aplikasi dibuka.
